@@ -25,6 +25,11 @@ with_ban src/ui src/storage "UI code goes through the api."
 expect_failure "rust: an import a ban forbids" "UI code goes through the api." in_project just lint
 mv "$project/src/ui/mod.rs" "$project/src/ui.rs"
 expect_failure "rust: an import from a module's root file a ban forbids" "src/ui.rs:1: error: imports src/storage" in_project just lint
+printf 'pub fn save() -> i32 {\n    1\n}\n' >"$project/src/saver.rs"
+printf 'use crate::saver::save;\n\npub fn value() -> i32 {\n    save()\n}\n' >"$project/src/ui.rs"
+with_ban src/ui src/saver.rs "UI code saves through the api."
+expect_failure "rust: an import of a file a ban names" "src/ui.rs:1: error: imports src/saver.rs" in_project just lint
+rm "$project/src/saver.rs"
 rm "$project/src/ui.rs"
 cp "$work/checks.toml" "$project/checks.toml"
 rm -r "$project/src/ui" "$project/src/storage"

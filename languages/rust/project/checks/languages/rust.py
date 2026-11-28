@@ -24,6 +24,7 @@ RUST = source.Syntax(
 )
 SYNTAXES = {"*.rs": RUST}
 SKIP = ["Cargo.lock"]
+MODULE_ROOT_SUFFIXES = (".rs",)
 
 USE = re.compile(r"\buse\s+([^;]+);")
 PATH = re.compile(r"(?<![\w:])(\w+)((?:\s*::\s*\w+)+)")
@@ -49,11 +50,19 @@ def module_of(path: str) -> list[str] | None:
     return parts
 
 
-def module_folder(parts: list[str]) -> str | None:
+def module_file(parts: list[str]) -> str | None:
+    candidate = Path("src", *parts)
+    for file in (candidate.with_name(f"{candidate.name}.rs"), candidate / "mod.rs"):
+        if file.is_file():
+            return file.as_posix()
+    return None
+
+
+def module_target(parts: list[str]) -> str | None:
     for count in range(len(parts), 0, -1):
-        candidate = Path("src", *parts[:count])
-        if candidate.is_dir() or candidate.with_suffix(".rs").is_file():
-            return candidate.as_posix()
+        found = module_file(parts[:count])
+        if found:
+            return found
     return None
 
 
@@ -84,7 +93,7 @@ def expand_use(tree: str) -> list[str]:
 def resolve(segments: list[str], current: list[str], crate: str) -> str | None:
     head, rest = segments[0], segments[1:]
     if head in ("crate", crate):
-        return module_folder(rest)
+        return module_target(rest)
     if head in ("self", "super"):
         base = list(current)
         while segments and segments[0] == "super":
@@ -92,9 +101,9 @@ def resolve(segments: list[str], current: list[str], crate: str) -> str | None:
             segments = segments[1:]
         if segments and segments[0] == "self":
             segments = segments[1:]
-        return module_folder(base + segments) if base + segments else None
-    if module_folder(current + [head]) == Path("src", *current, head).as_posix():
-        return module_folder(current + segments)
+        return module_target(base + segments) if base + segments else None
+    if module_file(current + [head]):
+        return module_target(current + segments)
     return None
 
 

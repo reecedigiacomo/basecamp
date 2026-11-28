@@ -46,5 +46,10 @@ rmdir "$project/src/sample_parser/ui"
 expect_failure "python: an import from a module's root file a ban forbids" "src/sample_parser/ui.py:1: error: imports src/sample_parser/storage" in_project just lint
 mkdir "$project/src/sample_parser/ui"
 mv "$project/src/sample_parser/ui.py" "$project/src/sample_parser/ui/__init__.py"
+printf 'def save():\n    return 1\n' >"$project/src/sample_parser/saver.py"
+printf 'from sample_parser.saver import save\n\nVALUE = save()\n' >"$project/src/sample_parser/ui/__init__.py"
+with_ban src/sample_parser/ui src/sample_parser/saver.py "UI code saves through the api."
+expect_failure "python: an import of a file a ban names" "src/sample_parser/ui/__init__.py:1: error: imports src/sample_parser/saver.py" in_project just lint
+rm "$project/src/sample_parser/saver.py"
 cp "$work/checks.toml" "$project/checks.toml"
 rm -r "$project/src/sample_parser/ui" "$project/src/sample_parser/storage"

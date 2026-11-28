@@ -90,5 +90,12 @@ printf 'const Store = preload("res://src/storage/storage.gd")\n' >"$project/addo
 with_ban addons/dialogue src/storage "Addons stay out of storage."
 expect_failure "godot: an import from an addon a ban forbids" "addons/dialogue/saver.gd:1: error: imports src/storage/storage.gd" in_godot just lint
 rm -r "$project/addons/dialogue"
+mkdir "$project/src/player" "$project/src/enemies"
+printf 'class_name Player\n\n\nstatic func hp() -> int:\n\treturn 3\n' >"$project/src/player.gd"
+printf 'static func frame() -> int:\n\treturn 1\n' >"$project/src/player/sprite.gd"
+printf 'static func target() -> int:\n\treturn Player.hp()\n' >"$project/src/enemies/enemy.gd"
+with_ban src/enemies src/player "Enemies find the player through signals."
+expect_pass "godot: a use of a script beside a banned folder of its name" "" in_godot just lint
+rm -r "$project/src/player.gd" "$project/src/player" "$project/src/enemies"
 cp "$work/checks.toml" "$project/checks.toml"
 rm -r "$project/src/ui" "$project/src/storage"

@@ -623,10 +623,20 @@ def line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
+@functools.cache
+def module_root_suffixes() -> tuple[str, ...]:
+    return tuple(
+        suffix
+        for language in languages()
+        for suffix in getattr(language, "MODULE_ROOT_SUFFIXES", ())
+    )
+
+
 def in_folder(path: str, folder: str) -> bool:
     path, folder = posixpath.normpath(path), posixpath.normpath(folder)
+    stem, suffix = posixpath.splitext(path)
     return (
         path == folder
         or path.startswith(folder + "/")
-        or posixpath.splitext(path)[0] == folder
+        or (stem == folder and suffix in module_root_suffixes())
     )
