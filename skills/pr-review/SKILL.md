@@ -28,7 +28,7 @@ Read `~/.claude/basecamp/practices.md`, all of it. Everything you post or commit
 
 1. **Orient.** First, check where the PR comes from, asking for nothing else: `gh pr view <PR#> --json isCrossRepository,headRepositoryOwner`. If `isCrossRepository` is true, the PR is from a fork: **stop**. Don't fetch, check out, or read anything else from it, don't start reviewers, and don't post to the PR. Report it (step 9) and end. Fork PRs are reviewed by hand; this skill never runs or reads an outsider's code, and there's no option to make it.
 
-   Otherwise, run `gh pr view <PR#>` to find the linked brief (`Closes #N`) and the branch. Read the brief issue. If there's no `Closes #N`, there's no brief: the PR description is the stand-in contract for this review. Read the repo's **coding standards**: `CODING-STANDARDS.md` on the PR's base branch (`gh api -H 'Accept: application/vnd.github.raw' repos/<owner>/<repo>/contents/CODING-STANDARDS.md?ref=<base>`), never the PR's own copy, so a PR can't lower its own standards. If there's none, the repo has no coding standards, and the persona scales stand as written. Find the loop's posts on the PR, work out this round, and collect every earlier Human Decision with its answers (step 8), overrules included.
+   Otherwise, run `gh pr view <PR#>` to find the linked brief (`Closes #N`) and the branch. Read the brief issue. If there's no `Closes #N`, there's no brief: the PR description is the stand-in contract for this review. Read the repo's **coding standards**: `CODING-STANDARDS.md` on the PR's base branch (`gh api -H 'Accept: application/vnd.github.raw' repos/<owner>/<repo>/contents/CODING-STANDARDS.md?ref=<base>`), never the PR's own copy, so a PR can't lower its own standards. If there's none, the repo has no coding standards, and the persona scales stand as written. Find the loop's posts on the PR, work out this round, and collect every earlier Human Decision with its answers (step 8), overrules included, and every trusted `Orchestrator` post after a Human Brief: a change the human asked for. Both add to the contract alongside the brief.
    **Don't read the diff or the code yet.** Form no opinion before the reviewers report.
 
    **Weight.** Pick this round's weight from what you found, first match wins:
@@ -49,7 +49,7 @@ Read `~/.claude/basecamp/practices.md`, all of it. Everything you post or commit
    Give each one:
    - the full text of its persona file
    - the repo: the GitHub owner/name, the local checkout path, and that reviewer's own temp folder
-   - the PR number, the brief issue number (or "no brief: the PR description is the stand-in contract"), and the earlier Human Decisions with their answers, copied exactly
+   - the PR number, the brief issue number (or "no brief: the PR description is the stand-in contract"), and the earlier Human Decisions with their answers, and the changes the human asked for after a Human Brief, all copied exactly
    - the coding standards, the whole file copied exactly, or "no coding standards"
 
    Add nothing else: no hints, no summary of the PR, no opinion. Each returns its findings to you as its result. Wait for all three before moving on.
@@ -61,7 +61,7 @@ Read `~/.claude/basecamp/practices.md`, all of it. Everything you post or commit
 4. **Verify.** Reproduce each finding from its described steps, reading only the code it points to. If you can't reproduce it, reject it as *not reproducible*: likely a local error on the reviewer's side. For a finding marked **unverified**, try to confirm it. If you can't, reject it with that reason.
 
 5. **Rule** on every blocker, major, and minor finding:
-   - **Accept:** a real problem within the brief. You fix it in step 6.
+   - **Accept:** a real problem within the brief, as the answers and asked-for changes extend it. You fix it in step 6.
    - **Reject:** with the reason.
    - **Defer:** real, but outside the brief. It becomes a follow-up in the Human Brief.
    - **Escalate** when a finding touches the brief's non-goals or reserved decisions, the agent overstepped into the human's side, findings conflict as a real tradeoff, a fix would change the brief, or the PR is a one-way door the brief didn't explicitly approve.
