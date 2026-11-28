@@ -7,9 +7,11 @@ import sys
 import tomllib
 from functools import cache
 from pathlib import Path
+from typing import ClassVar
 
-from pygments.lexer import DelegatingLexer
+from pygments.lexer import DelegatingLexer, inherit
 from pygments.lexers import get_lexer_by_name, get_lexer_for_filename
+from pygments.lexers.shell import BashLexer
 from pygments.lexers.templates import DjangoLexer
 from pygments.token import Comment, Punctuation, String
 from pygments.util import ClassNotFound
@@ -39,6 +41,11 @@ SUPPRESSIONS = {
 }
 
 DOCSTRING_OWNERS = {"def", "class", "func"}
+HEREDOC = r"""<<-?[ \t]*(["']?)\\?(\w+)\1[^\n]*\n(?:[^\n]*\n)*?\t*\2(?=\n|\Z)"""
+
+
+class HeredocBashLexer(BashLexer):
+    tokens: ClassVar[dict] = {"basic": [(HEREDOC, String.Heredoc), inherit]}
 
 
 @cache
@@ -137,6 +144,7 @@ def lexer_for(path: str, text: str):
         sys.exit(
             f"{CONFIG_FILE}: [types] names '{alias}', which isn't a Pygments lexer name, like bash or yaml."
         )
+    root = HeredocBashLexer if root is BashLexer else root
     aliases = root.aliases if root else []
     if path != unjinja(path):
         return aliases, DelegatingLexer(root, DjangoLexer) if root else DjangoLexer()
