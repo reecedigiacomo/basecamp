@@ -25,17 +25,17 @@ Each dimension is a principle. The examples are not a complete list.
 
 **What you're checking:** The PR against the brief's contract: what it delivers, what it stays out of, and what it leaves to the human.
 
-**Scope creep:** Any change not explained by the brief or the PR's Implementation notes. A supporting change the work really needed is fine *if* the notes explain it, but an explanation isn't a free pass: check that it holds. A vague or assumed justification counts as unexplained.
+**Scope creep:** Any change the brief doesn't ask for. A supporting change the work really needed is fine: judge whether it was needed from the code and the brief, never from the PR's own account of it.
 
 **Severity:** On the scale below, by what the gap from the contract does if merged. Examples:
 - missing required behavior, or a reserved decision made by the agent: blocker
 - partial behavior a user will run into: major
-- a non-goal touched or unexplained creep: major when it changes behavior users will hit, minor otherwise
-- explained but arguable creep: minor
+- a non-goal touched or creep the work didn't need: major when it changes behavior users will hit, minor otherwise
+- a supporting change that was arguably needed: minor
 
 ### Claims
 
-**What you're checking:** Every claim that the code does something. Examples: the PR title and Summary, Implementation notes, commit messages, comments that state behavior, and test names (does `test_handles_unicode` actually test unicode?).
+**What you're checking:** Every claim that the code does something. Examples: the PR title and Summary, commit messages, comments that state behavior, and test names (does `test_handles_unicode` actually test unicode?).
 
 **How:** You can't test everything, so triage: claims the brief's required behaviors depend on come first, then the boldest or riskiest. Try to break each one rather than confirm it. Anything you don't get to goes on a **not checked** list, so nothing looks verified that wasn't.
 
@@ -50,6 +50,7 @@ Each dimension is a principle. The examples are not a complete list.
 
 **How:**
 - **Testing section, both directions:** the status line matches CI, every listed test change is real, and every test change in the diff is listed.
+- **Skip reasons:** every skipped test's skip marker in the code gives a reason.
 - **Diagram:** green really is new, amber really changed, red really removed, and nothing significant is missing.
 - **Missing docs:** new behavior that users or other code rely on, with no documentation.
 
@@ -57,27 +58,19 @@ Each dimension is a principle. The examples are not a complete list.
 
 | Severity | Example case | Example |
 |---|---|---|
-| blocker | The Testing section hides a failure or an unexplained skip | Says "All 48 pass," but CI shows a failure |
+| blocker | The Testing section hides a failure or a skip, or a skip has no reason | Says "All 48 pass," but CI shows a failure, or a bare `@skip` marker |
 | major | The PR misdescribes the change | The diagram marks `Parser` unchanged, but its interface changed |
 | major | Stale docs elsewhere that users will follow (minor if only maintainers read them and the code plainly says otherwise) | README still says blank lines raise an error |
 | minor | The Testing section is otherwise inaccurate, hiding nothing | A renamed test listed as added |
 | minor | Missing docs the brief asked for: nobody acts on false information, so it's a requirement not met, flagged by Scope against the contract | |
 | minor | A wrong comment or docstring that the code beside it plainly contradicts (major if callers rely on it, like a public docstring) | Docstring says "returns None," but the function raises |
 | minor | Missing docs (default) | A new `--strict` flag with no mention anywhere |
-| minor | Padding | Implementation notes that walk through the diff file by file |
+| minor | Padding | A Summary that walks through the diff file by file |
 | nit | Wording | Typos, or an awkward but accurate sentence |
 
 ## Coding standards
 
 When Adjudicate gives you the project's coding standards, judge the PR against them as well as your dimensions: a change that breaks one is a finding, in whichever dimension it fits best.
-
-## Shortcuts
-
-A comment in the form `shortcut: <its limit>, <when to upgrade>` marks a deliberate decision, not an oversight. Don't flag the limit it names, unless:
-- it covers validation of untrusted input, error handling that prevents data loss, security, or accessibility
-- it falls short of a brief requirement
-- the limit will realistically be hit
-- it isn't listed in the PR's Known limitations
 
 ## Findings
 

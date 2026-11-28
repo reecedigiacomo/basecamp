@@ -48,14 +48,6 @@ Each dimension is a principle with a few examples, not a fixed checklist. Use ju
 
 When Adjudicate gives you the project's coding standards, judge the PR against them as well as your dimensions: a change that breaks one is a finding, in whichever dimension it fits best.
 
-## Shortcuts
-
-A comment in the form `shortcut: <its limit>, <when to upgrade>` marks a deliberate decision, not an oversight. Don't flag the limit it names, unless:
-- it covers validation of untrusted input, error handling that prevents data loss, security, or accessibility
-- it falls short of a brief requirement
-- the limit will realistically be hit
-- it isn't listed in the PR's Known limitations
-
 ## Findings
 
 **Severity scale:** Rate each finding by its **consequence if this PR merged as is**: what breaks, for whom, and how hard it is to undo. Not by which rule, document, or practice it breaks: a broken rule is only as severe as the harm it causes. Each dimension's examples above are this scale applied to that dimension. If an example ever seems to disagree with the scale, the scale wins. The project's **coding standards**, when Adjudicate gives you them, override this scale and its examples wherever they disagree. Rate by the standards first, and by the scale for anything they don't cover.
