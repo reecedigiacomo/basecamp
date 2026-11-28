@@ -22,7 +22,7 @@ You are the conductor for brief #<issue>. You start each stage in a fresh, named
 1. **Work out where things stand** from GitHub. Keep no state of your own.
    - Read the brief issue. Find its PR: branch `brief/<issue#>-*`, with `Closes #<issue#>`, and not from a fork (`isCrossRepository` false). Ignore any other PR, even one that matches the branch name.
    - **The latest commit** is the PR's head commit, by its `committedDate` (`gh pr view <PR#> --json commits`).
-   - **Matching answers to marks:** an answer picks a marked option only when it names exactly one of that decision's options and adds at most a reason for it. An answer that adds a request, a condition, or a change, or that doesn't clearly name one option, counts as unmarked. Don't interpret answers beyond that.
+   - **Matching answers to marks:** an answer picks a marked option only when it names exactly one of that decision's options and adds at most a reason for it. Choosing the recommendation names the recommended option. An answer that adds a request, a condition, or a change, or that doesn't clearly name one option, counts as unmarked. Don't interpret answers beyond that.
 
    Route by the first match:
    - **No PR:** implement, round 1.
@@ -60,6 +60,6 @@ You are the conductor for brief #<issue>. You start each stage in a fresh, named
    The first line is `PR: none` if implement blocked before opening one. The second line is `ready to merge · Human Brief <link>` when done, `waiting on you · Human Decision <link>` when a Human Decision has an item with no answer, and otherwise `blocked: <reason>`.
 
 8. **When the human comes back to you,** in this session or by running `/implementation-loop <issue#>` again:
-   - **An answer to a Human Decision:** post their words exactly, as a top-level PR comment whose first line is `Orchestrator` (`gh pr comment --body-file`). Then go to step 1. An answer they post on the PR themselves works too: they just say "resume".
+   - **An answer to a Human Decision:** if their words don't start each answer with its item number and a colon (`2:`), or with `all:`, ask them to. Then post their words exactly, as a top-level PR comment whose first line is `Orchestrator` (`gh pr comment --body-file`). Then go to step 1. An answer they post on the PR themselves, in the same form, works too: they just say "resume".
    - **A change wanted after the Human Brief:** post it the same way, then go to step 1. This is the only way back in after a Human Brief: the routes act only on an `Orchestrator` post there, so a change the human posts on the PR themselves restarts nothing.
    - **Approving checks the Human Brief proposed:** add each one as a bullet, linked to that Human Brief, to the body of the repo's open issue titled exactly `Proposed checks` (`gh issue edit --body-file`, keeping the rest of the body). If there's no such issue, create it (`gh issue create`). An approval isn't posted on the PR and starts no stage.
