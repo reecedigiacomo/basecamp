@@ -60,7 +60,7 @@ def main():
     if not listed:
         return 0
     errors = empty_folders(listed)
-    files = source.project_files()
+    files = source.listed_files()
     for path in files:
         bans_here = [b for b in listed if source.in_folder(path, b["from"])]
         find_imports = importer_for(path) if bans_here else None

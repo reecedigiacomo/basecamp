@@ -514,11 +514,17 @@ def languages() -> list:
 
 
 def skipped(path: str) -> bool:
-    patterns = list(config().get("skip", {}).get("paths", []))
+    settings = config().get("skip", {})
+    patterns = list(settings.get("paths", []))
     for language in languages():
         patterns.extend(getattr(language, "SKIP", []))
     stripped = without_jinja_suffix(path)
-    return any(matches(path, p) or matches(stripped, p) for p in patterns)
+
+    def hit(pattern: str) -> bool:
+        return matches(path, pattern) or matches(stripped, pattern)
+
+    checked_anyway = any(hit(p) for p in settings.get("except", []))
+    return any(hit(p) and not (p.endswith("/") and checked_anyway) for p in patterns)
 
 
 @functools.cache

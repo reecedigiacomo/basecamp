@@ -61,6 +61,14 @@ mkdir -p "$project/addons/dialogue"
 printf '# one\n# two\n@warning_ignore("integer_division")\nstatic func half() -> int:\n\treturn 3 / 2\n' >"$project/addons/dialogue/plugin.gd"
 expect_silent "godot: a committed addon's comments and suppressions" addons/dialogue in_godot just lint
 rm -r "$project/addons/dialogue"
+mkdir -p "$project/addons/mine"
+printf '# one\n# two\nconst ANSWER := 42\n' >"$project/addons/mine/own.gd"
+awk '{ print } /^paths = / { print "except = [\"addons/mine/\"]" }' "$project/checks.toml" >"$work/checks-except.toml"
+cp "$project/checks.toml" "$work/checks-before-except.toml"
+cp "$work/checks-except.toml" "$project/checks.toml"
+expect_failure "godot: an addon folder in [skip] except" "addons/mine/own.gd:1: error: 2 comment lines" in_godot just lint
+cp "$work/checks-before-except.toml" "$project/checks.toml"
+rm -r "$project/addons/mine"
 
 mkdir "$project/src/ui" "$project/src/storage"
 printf 'class_name Storage\n\n\nstatic func load_value() -> int:\n\treturn 1\n' >"$project/src/storage/storage.gd"
@@ -72,5 +80,15 @@ expect_failure "godot: a class_name use a ban forbids" "src/ui/view.gd:2: error:
 expect_failure "godot: a preload a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
 printf 'const Store = preload("../storage/storage.gd")\n' >"$project/src/ui/preloader.gd"
 expect_failure "godot: a relative preload a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
+mkdir -p "$project/addons/dialogue"
+printf 'class_name DialogueManager\n\n\nstatic func say() -> int:\n\treturn 1\n' >"$project/addons/dialogue/manager.gd"
+printf 'static func talk() -> int:\n\treturn DialogueManager.say()\n' >"$project/src/ui/talker.gd"
+with_ban src/ui addons/dialogue "UI code talks through src/dialogue."
+expect_failure "godot: a class_name use of an addon a ban forbids" "src/ui/talker.gd:2: error: imports addons/dialogue/manager.gd" in_godot just lint
+rm "$project/src/ui/talker.gd"
+printf 'const Store = preload("res://src/storage/storage.gd")\n' >"$project/addons/dialogue/saver.gd"
+with_ban addons/dialogue src/storage "Addons stay out of storage."
+expect_failure "godot: an import from an addon a ban forbids" "addons/dialogue/saver.gd:1: error: imports src/storage/storage.gd" in_godot just lint
+rm -r "$project/addons/dialogue"
 cp "$work/checks.toml" "$project/checks.toml"
 rm -r "$project/src/ui" "$project/src/storage"
