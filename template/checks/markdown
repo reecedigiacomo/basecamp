@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --script --quiet -p >=3.11
+#!/usr/bin/env -S uv run --script --quiet --with pygments==2.19.2 -p >=3.11
 import sys
 from pathlib import Path
 
@@ -9,22 +9,21 @@ import source
 
 def main():
     allowed = set(source.config().get("markdown", {}).get("allowed", []))
-    errors = 0
-    for path in source.project_files():
-        if not source.without_jinja_suffix(path).lower().endswith((".md", ".markdown")):
-            continue
-        if path not in allowed:
-            print(
-                f"{path}: error: markdown file not on the allowed list. Put what it "
-                "says where it belongs (the code, a check, a PR description or an "
-                "issue). If the project needs the file, add it to [markdown] allowed "
-                f"in {source.CONFIG_FILE}."
-            )
-            errors += 1
-    if errors:
-        print(f"markdown: {errors} error(s)")
-        return 1
-    return 0
+    unlisted = [
+        path
+        for path in source.files()
+        if source.unjinja(path).lower().endswith((".md", ".markdown"))
+        and path not in allowed
+    ]
+    for path in unlisted:
+        print(
+            f"{path}: error: markdown file not on the allowed list. Put what it says "
+            "where it belongs (the code, a check, a PR description or an issue). If "
+            f"the project needs the file, add it to [markdown] allowed in {source.CONFIG_FILE}."
+        )
+    if unlisted:
+        print(f"markdown: {len(unlisted)} error(s)")
+    return 1 if unlisted else 0
 
 
 sys.exit(main())

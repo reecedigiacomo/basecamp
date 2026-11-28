@@ -16,6 +16,3 @@ Read `~/.claude/basecamp/practices.md` and follow it, all of it.
 ## Checks
 
 `checks/` holds this project's own lint rules, one executable file per rule. `checks.toml` holds their settings: skipped paths, file types, the allowed markdown files, and import bans.
-
-{% set vendored %}{% include 'languages/' ~ language ~ '/vendored' ignore missing %}{% endset %}{% set vendored = vendored | trim -%}
-The comment, suppression and markdown checks skip `[skip] paths` and the files this language's tools write, such as lockfiles{% if vendored %}. They also skip vendored code in `{{ vendored }}` by default{% endif %}. To check a folder inside a skipped one anyway, list it in `[skip] except`, like `except = ["{{ vendored or 'vendor/' }}ours/"]`. Folders inside it that `[skip] paths` names stay skipped.

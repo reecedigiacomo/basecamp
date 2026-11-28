@@ -5,9 +5,8 @@ paths = ["skills/third-party/"]
 folders = ["languages/*/project/checks/languages"]
 
 [types]
-shell = ["languages/*/ci-install", "languages/*/self-test"]
-ignore = ["languages/*/gitignore", "template/*.gitattributes*"]
-editorconfig = ["languages/*/editorconfig"]
+bash = ["languages/*/ci-install", "languages/*/self-test", "languages/*/gitignore", "template/*.gitattributes*"]
+ini = ["languages/*/editorconfig"]
 yaml = ["template/{{ _copier_conf.answers_file }}.jinja"]
 
 [markdown]

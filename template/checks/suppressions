@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --script --quiet -p >=3.11
+#!/usr/bin/env -S uv run --script --quiet --with pygments==2.19.2 -p >=3.11
 import sys
 from pathlib import Path
 
@@ -9,33 +9,17 @@ import source
 
 def main():
     errors = 0
-    for path in source.project_files():
-        found = source.scan_file(path)
-        if found is None:
-            continue
-        scanned, syntax = found
-        hits = []
-        bare = scanned.bare()
-        for suppression in syntax.suppressions:
-            if suppression.in_code:
-                for match in suppression.pattern.finditer(bare):
-                    hits.append((source.line_of(scanned.text, match.start()), match))
-            else:
-                for comment in scanned.comments:
-                    match = suppression.pattern.search(comment.text)
-                    if match:
-                        hits.append((comment.first_line, match))
-        for line, match in sorted(hits, key=lambda hit: hit[0]):
+    for path in source.files():
+        for line, found in sorted(source.suppressions(path)):
             print(
-                f"{path}:{line}: error: inline lint suppression '{match.group()}'. "
-                "Fix what the rule flags, or turn the rule off for the whole "
-                "project in the linter's config file."
+                f"{path}:{line}: error: inline lint suppression '{found}'. Fix what "
+                "the rule flags, or turn the rule off for the whole project in the "
+                "linter's config file."
             )
             errors += 1
     if errors:
         print(f"suppressions: {errors} error(s)")
-        return 1
-    return 0
+    return 1 if errors else 0
 
 
 sys.exit(main())

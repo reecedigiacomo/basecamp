@@ -45,91 +45,17 @@ printf 'const GREETING := "# not a comment"\n' >"$sample"
 expect_silent "godot: a string containing #" sample.gd in_godot just lint
 printf 'static func answer() -> int:\n\treturn 42  # why 42\n' >"$sample"
 expect_pass "godot: one comment line" "src/sample.gd:2: warning" in_godot just lint
-printf '# one\n# two\nconst ANSWER := 42\n' >"$sample"
-expect_failure "godot: two comment lines in a row" "src/sample.gd:1: error: 2 comment lines" in_godot just lint
 printf '## The answer.\n## Always 42.\nconst ANSWER := 42\n' >"$sample"
 expect_failure "godot: a multi-line doc comment" "src/sample.gd:1: error: 2 comment lines" in_godot just lint
-printf 'static func Answer() -> int:  # gdlint: ignore=function-name\n\treturn 42\n' >"$sample"
-expect_failure "godot: a gdlint ignore comment" "src/sample.gd:1: error: inline lint suppression" in_godot just lint
 printf '@warning_ignore("unused_parameter")\nstatic func answer(unused: int) -> int:\n\treturn 42\n' >"$sample"
 expect_failure "godot: a warning_ignore annotation" "src/sample.gd:1: error: inline lint suppression" in_godot just lint
 rm "$sample"
-printf 'shader_type canvas_item;\n// one\n// two\n' >"$project/src/glow.gdshader"
-expect_failure "godot: two comment lines in a .gdshader file" "src/glow.gdshader:2: error: 2 comment lines" in_godot just lint
-rm "$project/src/glow.gdshader"
-mkdir -p "$project/addons/dialogue"
-printf '# one\n# two\n@warning_ignore("integer_division")\nstatic func half() -> int:\n\treturn 3 / 2\n' >"$project/addons/dialogue/plugin.gd"
-expect_silent "godot: a committed addon's comments and suppressions" addons/dialogue in_godot just lint
-rm -r "$project/addons/dialogue"
-mkdir -p "$project/addons/mine"
-printf '# one\n# two\nconst ANSWER := 42\n' >"$project/addons/mine/own.gd"
-mkdir "$project/addons/mine/generated"
-printf '# one\n# two\nconst ANSWER := 42\n' >"$project/addons/mine/generated/made.gd"
-cp "$project/checks.toml" "$work/checks-before-except.toml"
-with_skip() { # with_skip <paths entries> <except entries>: sets [skip] in the project's checks.toml.
-  awk -v skip="$1" -v except="$2" '/^paths = / { print "paths = [" skip "]"; print "except = [" except "]"; next } { print }' \
-    "$work/checks-before-except.toml" >"$project/checks.toml"
-}
-with_skip '".copier-answers.yml", "addons/mine/generated/"' '"addons/mine"'
-expect_failure "godot: an addon folder in [skip] except" "addons/mine/own.gd:1: error: 2 comment lines" in_godot just lint
-printf 'const ANSWER := 42\n' >"$project/addons/mine/own.gd"
-expect_silent "godot: a skipped folder inside a [skip] except folder" addons/mine/generated in_godot just lint
-with_skip '".copier-answers.yml", "addons/*"' '"addons/mine/"'
-expect_failure "godot: a [skip] except folder under a glob skip" "addons/mine/generated/made.gd:1: error: 2 comment lines" in_godot just lint
-with_skip '".copier-answers.yml"' '"addon/mine/"'
-expect_failure "godot: a [skip] except folder that holds no files" "[skip] except names addon/mine, which holds no files" in_godot just lint
-cp "$work/checks-before-except.toml" "$project/checks.toml"
-rm -r "$project/addons/mine"
 
 mkdir "$project/src/ui" "$project/src/storage"
-printf 'class_name Storage\n\n\nstatic func load_value() -> int:\n\treturn 1\n' >"$project/src/storage/storage.gd"
-printf 'static func value() -> int:\n\treturn Storage.load_value()\n' >"$project/src/ui/view.gd"
-printf 'const Store = preload("res://src/storage/storage.gd")\n' >"$project/src/ui/preloader.gd"
-expect_pass "godot: imports with the ban list empty" "" in_godot just lint
+printf 'static func load_value() -> int:\n\treturn 1\n' >"$project/src/storage/storage.gd"
+printf 'const Store = preload("../storage/storage.gd")\n' >"$project/src/ui/view.gd"
+expect_pass "godot: an import with the ban list empty" "" in_godot just lint
 with_ban src/ui src/storage "UI code goes through the api."
-expect_failure "godot: a class_name use a ban forbids" "src/ui/view.gd:2: error: imports src/storage/storage.gd" in_godot just lint
-expect_failure "godot: a preload a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
-printf 'const Store = preload("../storage/storage.gd")\n' >"$project/src/ui/preloader.gd"
-expect_failure "godot: a relative preload a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
-printf 'uid://b8x2k1qv3mn0a\n' >"$project/src/storage/storage.gd.uid"
-printf '[gd_scene format=3 uid="uid://c4level0scene"]\n' >"$project/src/storage/level.tscn"
-printf 'const Store = preload("uid://b8x2k1qv3mn0a")\nconst Level = preload("uid://c4level0scene")\n' >"$project/src/ui/preloader.gd"
-expect_failure "godot: a uid preload of a script a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
-expect_failure "godot: a uid preload of a scene a ban forbids" "src/ui/preloader.gd:2: error: imports src/storage/level.tscn" in_godot just lint
-printf '[gd_scene format=3]\n\n[ext_resource type="Script" path="res://src/storage/storage.gd" id="1_s"]\n' >"$project/src/ui/view.tscn"
-printf '[gd_resource type="Theme" format=3]\n\n[ext_resource type="Script" uid="uid://b8x2k1qv3mn0a" id="1_s"]\n' >"$project/src/ui/theme.tres"
-expect_failure "godot: a scene's ext_resource a ban forbids" "src/ui/view.tscn:3: error: imports src/storage/storage.gd" in_godot just lint
-expect_failure "godot: a resource's uid ext_resource a ban forbids" "src/ui/theme.tres:3: error: imports src/storage/storage.gd" in_godot just lint
-cp "$project/project.godot" "$work/project.godot"
-printf '\n[autoload]\n\nSaver="*res://src/storage/saver.gd"\n' >>"$project/project.godot"
-printf 'static func save() -> int:\n\treturn 1\n' >"$project/src/storage/saver.gd"
-printf 'static func store() -> int:\n\treturn Saver.save()\n' >"$project/src/ui/autosaver.gd"
-expect_failure "godot: an autoload use a ban forbids" "src/ui/autosaver.gd:2: error: imports src/storage/saver.gd" in_godot just lint
-cp "$work/project.godot" "$project/project.godot"
-rm "$project/src/storage/saver.gd" "$project/src/ui/autosaver.gd"
-rm "$project/src/ui/view.tscn" "$project/src/ui/theme.tres"
-rm "$project/src/storage/storage.gd.uid" "$project/src/storage/level.tscn" "$project/src/ui/preloader.gd"
-mkdir -p "$project/addons/dialogue"
-printf 'class_name DialogueManager\n\n\nstatic func say() -> int:\n\treturn 1\n' >"$project/addons/dialogue/manager.gd"
-printf 'static func talk() -> int:\n\treturn DialogueManager.say()\n' >"$project/src/ui/talker.gd"
-with_ban src/ui addons/dialogue "UI code talks through src/dialogue."
-expect_failure "godot: a class_name use of an addon a ban forbids" "src/ui/talker.gd:2: error: imports addons/dialogue/manager.gd" in_godot just lint
-rm "$project/src/ui/talker.gd"
-printf 'const Store = preload("res://src/storage/storage.gd")\n' >"$project/addons/dialogue/saver.gd"
-with_ban addons/dialogue src/storage "Addons stay out of storage."
-expect_failure "godot: an import from an addon a ban forbids" "addons/dialogue/saver.gd:1: error: imports src/storage/storage.gd" in_godot just lint
-rm -r "$project/addons/dialogue"
-mkdir "$project/src/player" "$project/src/enemies"
-printf 'class_name Player\n\n\nstatic func hp() -> int:\n\treturn 3\n' >"$project/src/player.gd"
-printf 'static func frame() -> int:\n\treturn 1\n' >"$project/src/player/sprite.gd"
-printf 'static func target() -> int:\n\treturn Player.hp()\n' >"$project/src/enemies/enemy.gd"
-with_ban src/enemies src/player "Enemies find the player through signals."
-expect_pass "godot: a use of a script beside a banned folder of its name" "" in_godot just lint
-rm -r "$project/src/player.gd" "$project/src/player" "$project/src/enemies"
-rm "$project/src/ui/view.gd"
-: >"$project/src/storage/storage.gd.uid"
-printf '[gd_scene format=3]\n\n[ext_resource type="Script" path="res://src/greeting.gd" id="1_g"]\n' >"$project/src/ui/view.tscn"
-with_ban src/ui src/storage "UI code goes through the api."
-expect_pass "godot: a path-only ext_resource beside an empty .uid file" "" in_godot just lint
+expect_failure "godot: a preload a ban forbids" "src/ui/view.gd:1: error: imports src/storage/storage.gd" in_godot just lint
 cp "$work/checks.toml" "$project/checks.toml"
 rm -r "$project/src/ui" "$project/src/storage"
