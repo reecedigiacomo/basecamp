@@ -40,7 +40,7 @@ SUPPRESSIONS = {
     ],
 }
 
-DOCSTRING_OWNERS = {"def", "class", "func"}
+DOCSTRING_OWNERS = {"def", "class"}
 HEREDOC = r"""<<-?[ \t]*(["']?)\\?(\w+)\1[^\n]*\n(?:[^\n]*\n)*?\t*\2(?=\n|\Z)"""
 
 
@@ -183,9 +183,10 @@ def is_shebang(lines: list[str], line: int, value: str) -> bool:
 
 def misread_docstrings(found: list) -> set[int]:
     misread, header, statement, depth = set(), [], [], 0
+    owners = gathered("DOCSTRING_OWNERS", DOCSTRING_OWNERS)
     for _, start, kind, value in found:
         if kind in String.Doc and value.startswith(('"""', "'''")):
-            opens_body = header[-1:] == [":"] and DOCSTRING_OWNERS & set(header[:2])
+            opens_body = header[-1:] == [":"] and owners & set(header[:2])
             if statement or (header and not opens_body):
                 misread.add(start)
         if kind in Comment or kind in String.Affix or not value.strip():

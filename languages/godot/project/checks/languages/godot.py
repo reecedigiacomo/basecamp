@@ -12,6 +12,7 @@ LEXERS = {
 SUPPRESSIONS = {
     "gdscript": [r"\bgdlint\s*:\s*(ignore|disable)", r"@warning_ignore\w*\s*\("]
 }
+DOCSTRING_OWNERS = {"func"}
 SKIP = [
     "addons/",
     "project.godot",
