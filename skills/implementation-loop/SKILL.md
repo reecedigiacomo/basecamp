@@ -37,7 +37,7 @@ You are the conductor for brief #<issue>. You start each stage in a fresh, named
 
 2. **Prepare the worktree.** Make sure `.claude/worktrees/<issue#>` exists on branch `brief/<issue#>-<slug>`, created from `main` if it doesn't. Every stage session runs there.
 
-3. **Start the stage** as a background session in the worktree, in `auto` permission mode, named `<repo> #<issue#> · <stage> · r<round>`:
+3. **Note the PR's head commit,** if there's a PR. Then **start the stage** as a background session in the worktree, in `auto` permission mode, named `<repo> #<issue#> · <stage> · r<round>`:
    - **implement:** tell it to read and follow `implement.md` from this skill's own folder (give it the full path) for issue #<issue#>, round <round>, reporting to the results file.
    - **review:** `/pr-review <PR#> --report-to <results file>`.
 
@@ -48,6 +48,7 @@ You are the conductor for brief #<issue>. You start each stage in a fresh, named
 
 6. **Check the line.**
    - **Blocked or refused:** stop, with its reason.
+   - **An implement line:** confirm on GitHub that the PR exists and, after round 1, that its head commit isn't the one you noted in step 3. If it is, stop: `blocked: implement r<n> added no commit`. Routing would only start the same round again.
    - **A Human Decision or Human Brief link:** confirm on GitHub that the link is a comment on this PR, and that it's a trusted post with the signature `SKILL.md` gives that kind of post. If not, stop: `blocked: review r<n> reported <link>, which isn't a trusted <kind> on PR #<PR>`.
    - Then go back to step 1. Only a checked post is ever relayed to the human.
 
