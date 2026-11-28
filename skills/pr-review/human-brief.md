@@ -27,7 +27,7 @@ Write it per `~/.claude/basecamp/practices.md`'s Writing section. First line: `H
 - **Decisions made for you:** each local decision the agent made that the human might overrule, linked to where it lives.
 - **What's verified:** the key claims and each of Adjudicate's fixes, each checked by you and linked to its evidence (a CI run, a commit, a reproduction).
 - **Untrusted posts:** only if there were any untrusted or malformed posts: who posted what, noted and not acted on.
-- **Follow-ups:** every deferred finding, linked to the line it's about.
+- **Follow-ups:** every deferred finding, linked to the line it's about, or to the brief or description when it has no line. That's the findings Adjudicate gives you, plus each item in an earlier trusted Human Decision's `Deferred` list and an earlier trusted Human Brief's Follow-ups on this PR, unless the code has since fixed it.
 - **Proposed checks:** only if a mechanism reached three fixes: one numbered item per check, so the human can approve it by number, each with the mechanism, its fix commits, and the check.
 
 ## Post
