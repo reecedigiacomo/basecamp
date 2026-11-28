@@ -1,4 +1,4 @@
-checks_code := "template/checks languages/*/project/checks"
+checks_code := "template/checks/* languages/*/project/checks"
 
 fmt:
     uvx ruff format {{ checks_code }}
