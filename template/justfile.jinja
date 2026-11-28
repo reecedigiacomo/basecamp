@@ -1,4 +1,17 @@
-# Every BaseCamp project has the same four commands: fmt, lint, test and check.
-# The language plug-in's recipes follow.
+# Every BaseCamp project has the same four commands, fmt, lint, test and check, from the language plug-in below.
 
-{% include 'languages/' ~ language ~ '/justfile' -%}
+{% include 'languages/' ~ language ~ '/justfile' %}
+
+_checks:
+    #!/bin/sh
+    failed=0
+    for check in checks/*; do
+      [ -f "$check" ] || continue
+      if [ ! -x "$check" ]; then
+        echo "$check: a check file must be executable. Run: chmod +x $check" >&2
+        failed=1
+      elif ! "./$check"; then
+        failed=1
+      fi
+    done
+    exit "$failed"

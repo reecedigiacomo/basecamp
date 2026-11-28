@@ -26,8 +26,7 @@ else
   expect_failure "just test without godot on PATH" "'godot' is not on PATH" \
     env PATH=/usr/bin:/bin "$(command -v just)" --justfile "$project/justfile" test
 fi
-# Stand-in godots: a newer stable one with a patch-less number, as Godot writes x.y.0,
-# and a release candidate of the pinned version.
+# Stand-in godots: a newer stable one with a patch-less number (Godot writes x.y.0 as x.y), and an rc of the pinned one.
 pinned=$(cat "$project/.godot-version")
 fake_godot() { # fake_godot <dir> <version output>
   mkdir "$work/$1"
@@ -40,3 +39,25 @@ expect_failure "just test with a different Godot version" "write 4.99 into .godo
 fake_godot rc-godot "$pinned.rc1.official.abc1234"
 expect_failure "just test with a release candidate of the pinned version" "isn't a stable build" \
   env PATH="$work/rc-godot:$PATH" "$(command -v just)" --justfile "$project/justfile" test
+
+sample="$project/src/sample.gd"
+printf 'const GREETING := "# not a comment"\n' >"$sample"
+expect_silent "godot: a string containing #" sample.gd in_godot just lint
+printf 'static func answer() -> int:\n\treturn 42  # why 42\n' >"$sample"
+expect_pass "godot: one comment line" "src/sample.gd:2: warning" in_godot just lint
+printf '## The answer.\n## Always 42.\nconst ANSWER := 42\n' >"$sample"
+expect_failure "godot: a multi-line doc comment" "src/sample.gd:1: error: 2 comment lines" in_godot just lint
+printf 'const QUERY := (\n\t"""\n\tSELECT 1\n\t"""\n)\n' >"$sample"
+expect_silent "godot: a triple-quoted string that isn't a docstring" sample.gd in_godot just lint
+printf '@warning_ignore("unused_parameter")\nstatic func answer(unused: int) -> int:\n\treturn 42\n' >"$sample"
+expect_failure "godot: a warning_ignore annotation" "src/sample.gd:1: error: inline lint suppression" in_godot just lint
+rm "$sample"
+
+mkdir "$project/src/ui" "$project/src/storage"
+printf 'static func load_value() -> int:\n\treturn 1\n' >"$project/src/storage/storage.gd"
+printf 'const Store = preload("../storage/storage.gd")\n' >"$project/src/ui/view.gd"
+expect_pass "godot: an import with the ban list empty" "" in_godot just lint
+with_ban src/ui src/storage "UI code goes through the api."
+expect_failure "godot: a preload a ban forbids" "src/ui/view.gd:1: error: imports src/storage/storage.gd" in_godot just lint
+cp "$work/checks.toml" "$project/checks.toml"
+rm -r "$project/src/ui" "$project/src/storage"

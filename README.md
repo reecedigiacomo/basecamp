@@ -60,6 +60,21 @@ To add a language:
 3. Add `<name>` to `language`'s `choices` in [`copier.yml`](copier.yml).
 4. Run `just check`. It generates a project in the new language and checks it.
 
+## Checks
+
+Every project has a `checks/` folder for its own lint rules. Each file directly in it is one check: an executable that prints its own errors, naming the file and line, and exits non-zero to fail. `just lint`, and so `just check`, runs every one. To add a rule, add a file there and `chmod +x` it. The shared code lives in `checks/lib/` and `checks/languages/`, and the settings in `checks.toml` at the project root.
+
+| Check | Fails on |
+|---|---|
+| `comments` | Two or more comment lines in a row (a doc comment or docstring counts), or any block comment, like `/* */` or `{# #}`. A single comment line only warns. A shebang isn't a comment, and neither is a `#` in a string or heredoc. |
+| `suppressions` | An inline lint suppression, like `# noqa`, `#[allow(...)]` or `# gdlint: ignore`. Turn the rule off in the linter's config file instead. |
+| `markdown` | A `.md` or `.markdown` file missing from `[markdown] allowed`. A new project's list holds the markdown files it's generated with. |
+| `import-bans` | An import that a ban in `[imports] bans` forbids. `{ from = "src/ui", to = "src/storage", message = "UI code reaches storage through src/api." }` says files in `src/ui` may not import from `src/storage`. Both sides are folders, and a side that holds no files fails. The list starts empty. |
+
+The checks read the files git lists (tracked, or untracked and not ignored), and tokenize them with [Pygments](https://pygments.org/), fetched by uv. The comment, suppression and markdown checks skip `[skip] paths`, the files a language's tools write, such as lockfiles, and vendored code, such as a Godot project's `addons/`. `import-bans` skips nothing. A file whose type the checks don't know from its name or shebang isn't comment- or suppression-checked until `[types]` gives it one, mapping a Pygments lexer name to paths, like `bash = ["scripts/*"]`.
+
+BaseCamp follows them too: its `just lint` runs `comments`, `suppressions` and `markdown` from [`template/checks/`](template/checks/) on its own files, with its own [`checks.toml`](checks.toml). [`skills/third-party/`](skills/third-party/) is skipped.
+
 ## What's here
 
 | Path | What it is |

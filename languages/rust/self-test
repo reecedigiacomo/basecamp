@@ -1,3 +1,25 @@
 # Rust's own self-test checks, sourced by tests/self-test with $project set.
 
 refuse rust std
+
+sample="$project/src/sample.rs"
+printf 'pub const GREETING: &str = "// not a comment # either";\n' >"$sample"
+expect_silent "rust: a string containing // and #" sample.rs in_project just lint
+printf 'pub fn answer() -> i32 {\n    42 // why 42\n}\n' >"$sample"
+expect_pass "rust: one comment line" "src/sample.rs:2: warning" in_project just lint
+printf '/// The answer.\n/// Always 42.\npub const ANSWER: i32 = 42;\n' >"$sample"
+expect_failure "rust: a multi-line doc comment" "src/sample.rs:1: error: 2 comment lines" in_project just lint
+printf 'pub const ANSWER: i32 = /* why */ 42;\n' >"$sample"
+expect_failure "rust: a block comment" "src/sample.rs:1: error: block comment" in_project just lint
+printf '#[allow(dead_code)]\nfn unused() {}\n' >"$sample"
+expect_failure "rust: an allow attribute" "src/sample.rs:1: error: inline lint suppression" in_project just lint
+rm "$sample"
+
+mkdir "$project/src/ui" "$project/src/storage"
+printf 'pub fn load() -> i32 {\n    1\n}\n' >"$project/src/storage/mod.rs"
+printf 'use crate::storage::load;\n\npub fn value() -> i32 {\n    load()\n}\n' >"$project/src/ui/mod.rs"
+expect_pass "rust: an import with the ban list empty" "" in_project just lint
+with_ban src/ui src/storage "UI code goes through the api."
+expect_failure "rust: an import a ban forbids" "src/ui/mod.rs:1: error: imports src/storage/load" in_project just lint
+cp "$work/checks.toml" "$project/checks.toml"
+rm -r "$project/src/ui" "$project/src/storage"

@@ -1,20 +1,16 @@
 {% raw -%}
-# gdtoolkit and its dependencies are pinned in .gdtoolkit-constraints.txt
-# (from `uv pip compile --universal` of gdtoolkit==<version>).
+# .gdtoolkit-constraints.txt is the output of `uv pip compile --universal` for gdtoolkit==<version>.
 gdtoolkit := "uvx --constraints .gdtoolkit-constraints.txt --from gdtoolkit"
 gut_version := "9.7.1"
-# SHA-256 of the GUT release tarball. Update it with gut_version.
 gut_sha256 := "6da99c4e9228d9bec3fb4bd1730a487770a989f0f511dac82a2897a964613385"
 
 fmt:
     {{ gdtoolkit }} gdformat .
 
-lint:
+lint: _checks
     {{ gdtoolkit }} gdlint .
 
-# Fetches GUT into the gitignored addons/gut/ on first run (or when gut_version
-# changes), imports the project headless so class_name scripts resolve, loads every
-# script, then runs GUT.
+# Fetches GUT into addons/gut/ unless it's gut_version, imports so class_name scripts resolve, loads every script, runs GUT.
 test:
     #!/bin/sh
     set -eu
@@ -49,7 +45,7 @@ test:
       # A plain assignment, so a missing or failing shasum stops the recipe with its own error.
       got=$(shasum -a 256 <"$work/gut.tar.gz")
       if [ "${got%% *}" != "{{ gut_sha256 }}" ]; then
-        echo "just test: the GUT download doesn't match gut_sha256." >&2
+        echo "just test: the GUT {{ gut_version }} download doesn't match gut_sha256. Changing gut_version means setting gut_sha256 to the SHA-256 of that release's tarball." >&2
         exit 1
       fi
       tar -xzf "$work/gut.tar.gz" -C "$work"
@@ -58,8 +54,7 @@ test:
       mv "$work/Gut-{{ gut_version }}/addons/gut" addons/gut
     fi
     godot --headless --import
-    # Neither gdlint nor the import parses scripts, and GUT skips a test script that fails
-    # to load and still passes. So load every script outside addons/ and fail on any error.
+    # GUT passes even when a test script fails to load, and nothing else parses scripts, so load each one here.
     cat >"$work/load_scripts.gd" <<'GDSCRIPT'
     extends SceneTree
 
@@ -86,7 +81,7 @@ test:
     godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://test -ginclude_subdirs -gexit
 
 # Checks everything without changing anything.
-check:
+check: _checks
     {{ gdtoolkit }} gdformat --check .
     {{ gdtoolkit }} gdlint .
     just test

@@ -1,0 +1,36 @@
+[skip]
+paths = ["skills/third-party/"]
+
+[languages]
+folders = ["languages/*/project/checks/languages"]
+
+[types]
+bash = ["languages/*/ci-install", "languages/*/self-test", "languages/*/gitignore", "template/*.gitattributes*"]
+ini = ["languages/*/editorconfig"]
+yaml = ["template/{{ _copier_conf.answers_file }}.jinja"]
+
+[markdown]
+allowed = [
+  "CLAUDE.md",
+  "CODING-STANDARDS.md",
+  "README.md",
+  "SETUP.md",
+  "docs/implementation-loop.md",
+  "docs/practices.md",
+  "docs/principles.md",
+  "docs/retrospectives.md",
+  "practices.md",
+  "skills/agent-brief/SKILL.md",
+  "skills/implementation-loop/SKILL.md",
+  "skills/implementation-loop/implement.md",
+  "skills/pr-review/SKILL.md",
+  "skills/pr-review/human-brief.md",
+  "skills/pr-review/personas/correctness-and-safety.md",
+  "skills/pr-review/personas/fit-and-impact.md",
+  "skills/pr-review/personas/scope-and-claims.md",
+  "template/.github/ISSUE_TEMPLATE/agent-brief.md",
+  "template/.github/pull_request_template.md",
+  "template/CLAUDE.md.jinja",
+  "template/CODING-STANDARDS.md",
+  "template/README.md.jinja",
+]

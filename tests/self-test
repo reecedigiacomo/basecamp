@@ -1,9 +1,5 @@
 #!/bin/sh
-# Template self-test: for each language in languages/, generates a project from the
-# working tree (uncommitted changes included) into a temp folder, runs `just check` in it,
-# then runs the language's own checks (languages/<language>/self-test, if any).
-# A language whose tools (languages/<language>/tools) aren't on PATH is skipped with a
-# warning. With SELF_TEST_ALL_LANGUAGES=1, as in BaseCamp's CI, a missing tool fails instead.
+# Generates and checks a project per language. One missing its tools is skipped, or fails with SELF_TEST_ALL_LANGUAGES=1.
 set -eu
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,8 +23,7 @@ fail() {
   failures=$((failures + 1))
 }
 
-generate() { # generate <language> <dest> [project_name] [lfs]
-  # --vcs-ref=HEAD makes Copier include uncommitted changes in the working tree.
+generate() { # generate <language> <dest> [project_name] [lfs], uncommitted changes included (--vcs-ref=HEAD)
   uvx copier copy --quiet --trust --defaults --vcs-ref=HEAD \
     --data "project_name=${3:-sample-parser}" \
     --data "description=A sample parser" \
@@ -50,6 +45,83 @@ expect_failure() {
       *) echo "$output" >&2; fail "$what failed without '$expected'" ;;
     esac
   fi
+}
+
+expect_pass() { # expect_pass <what> <expected output, or empty> <command>...
+  what=$1 expected=$2
+  shift 2
+  if output=$("$@" 2>&1); then
+    case $output in
+      *"$expected"*) echo "ok   $what passes" ;;
+      *) echo "$output" >&2; fail "$what passed without '$expected'" ;;
+    esac
+  else
+    echo "$output" >&2
+    fail "$what failed"
+  fi
+}
+
+expect_silent() { # expect_silent <what> <file> <command>...: passes and never names the file.
+  what=$1 file=$2
+  shift 2
+  if output=$("$@" 2>&1); then
+    case $output in
+      *"$file"*) echo "$output" >&2; fail "$what passed but named $file" ;;
+      *) echo "ok   $what passes silently" ;;
+    esac
+  else
+    echo "$output" >&2
+    fail "$what failed"
+  fi
+}
+
+in_project() { (cd "$project" && "$@"); }
+
+with_ban() { # with_ban <from> <to> <message>: adds one import ban to the project's empty list.
+  sed "s|^bans = \[\]\$|bans = [{ from = \"$1\", to = \"$2\", message = \"$3\" }]|" \
+    "$work/checks.toml" >"$project/checks.toml"
+  grep -q "$3" "$project/checks.toml" || fail "with_ban: checks.toml has no empty bans list to fill"
+}
+
+check_the_checks() { # check_the_checks <language>: the checks every language's project gets.
+  cp "$project/checks.toml" "$work/checks.toml"
+  printf '#!/bin/sh\necho "always-fails: fails on purpose" >&2\nexit 1\n' >"$project/checks/always-fails"
+  chmod +x "$project/checks/always-fails"
+  expect_failure "$1: a failing check file" "fails on purpose" in_project just lint
+  chmod -x "$project/checks/always-fails"
+  expect_failure "$1: a check file that isn't executable" "must be executable" in_project just lint
+  rm "$project/checks/always-fails"
+  expect_pass "$1: just lint once the failing check is gone" "" in_project just lint
+
+  touch "$project/notes.md"
+  expect_failure "$1: an unlisted notes.md" "notes.md: error: markdown file not on the allowed list" in_project just lint
+  sed 's|^allowed = \[$|allowed = ["notes.md",|' "$work/checks.toml" >"$project/checks.toml"
+  expect_pass "$1: notes.md on the allowed list" "" in_project just lint
+  cp "$work/checks.toml" "$project/checks.toml"
+  rm "$project/notes.md"
+  listed=$(sed -n 's|^  "\(.*\.md\)",$|\1|p' "$project/checks.toml" | sort)
+  generated=$(cd "$project" && git ls-files --others --exclude-standard '*.md' | sort)
+  [ "$listed" = "$generated" ] ||
+    fail "$1: the allowed markdown list ($listed) isn't exactly the generated markdown files ($generated)"
+
+  sample="$project/sample.sh"
+  printf 'echo "a # b" '"'"'c # d'"'"'\n' >"$sample"
+  expect_silent "$1: a shell string containing #" sample.sh in_project just lint
+  printf '#!/bin/sh\n# why this runs\necho hi\n' >"$sample"
+  expect_pass "$1: a shebang and one shell comment line" "sample.sh:2: warning" in_project just lint
+  printf '# one\n# two\necho hi\n' >"$sample"
+  expect_failure "$1: two shell comment lines in a row" "sample.sh:1: error: 2 comment lines" in_project just lint
+  printf 'cat <<"EOF"\n# one\n# two\nEOF\ncat <<EOF2\n# see EOF2 docs\n# again\nEOF2\n' >"$sample"
+  expect_silent "$1: # lines inside heredocs" sample.sh in_project just lint
+  { printf 'heredocs:\n    #!/bin/sh\n'; sed 's/^/    /' "$sample"; } >"$project/sample.just"
+  expect_silent "$1: # lines inside a justfile recipe's heredocs" sample.just in_project just lint
+  printf 'echo $1 # shellcheck disable=SC2086\n' >"$sample"
+  expect_failure "$1: a shellcheck suppression" "sample.sh:1: error: inline lint suppression" in_project just lint
+  rm "$sample" "$project/sample.just"
+  with_ban src/nowhere src "Never fires."
+  expect_failure "$1: a ban whose folder holds no files" "src/nowhere, holds no files" in_project just lint
+  cp "$work/checks.toml" "$project/checks.toml"
+  [ -z "$(find "$project/checks" -name __pycache__)" ] || fail "$1: the checks wrote __pycache__ into checks/"
 }
 
 refuse() { # refuse <language> <project_name>: Copier must refuse the name.
@@ -83,11 +155,12 @@ for dir in "$repo"/languages/*/; do
   echo "== $language"
   project="$work/$language"
   generate "$language" "$project"
+  git -C "$project" init -q
   (cd "$project" && just check) || fail "just check in the generated $language project"
-  for recipe in fmt lint test check; do
-    just --justfile "$project/justfile" --show "$recipe" >/dev/null 2>&1 ||
-      fail "the generated $language justfile has no '$recipe' recipe"
-  done
+  check_the_checks "$language"
+  recipes=$(just --justfile "$project/justfile" --summary)
+  [ "$recipes" = "check fmt lint test" ] ||
+    fail "the generated $language justfile lists '$recipes', not exactly check, fmt, lint and test"
   grep -q 'check.yml' "$project/.github/workflows/ci.yml" &&
     fail "the generated $language CI workflow calls a shared check.yml"
   if [ -f "$dir/self-test" ]; then
@@ -116,8 +189,7 @@ else
 fi
 
 echo "== project names the core validator refuses"
-# These fail the core check in copier.yml before any name-check.jinja runs, so one
-# language covers them. Each language's own self-test checks its name-check.jinja.
+# These fail before any name-check.jinja runs, so one language covers them.
 refuse "$first_language" 1-starts-with-a-digit
 refuse "$first_language" ends-with-
 

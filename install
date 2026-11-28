@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
-# Set up this machine for BaseCamp: link its skills and practices.md into ~/.claude,
-# and check for the tools it needs. Shows a plan first. Asks before linking a skill you
-# didn't name with --skills, replacing anything, or installing a tool.
-# practices.md is linked without asking: the BaseCamp skills read it.
-# Safe to rerun: anything already in place is left alone.
+# Links BaseCamp's skills and practices.md into ~/.claude and checks its tools: see ./install --help.
 set -euo pipefail
 set -f  # no globbing: names from the command line are split unquoted, and "*" must stay "*"
 
 physical() {  # physical <path>: the real path with every link resolved, or empty if it doesn't exist
-  # Every step uses cd -P, so ".." inside a link target is resolved physically, not textually.
   local p="$1" target dir hops=0
   while [ -L "$p" ] && [ "$hops" -lt 40 ]; do
     target="$(readlink "$p")"
@@ -36,11 +31,11 @@ BACKUP_DIR="$BASECAMP_DIR/backup"
 ALL_SKILLS="agent-brief implementation-loop pr-review grill-me grilling"
 ALL_TOOLS="copier just rustup gh"
 DRY_RUN=0
-SKILLS_SEL=""   # empty: ask about each new skill
-TOOLS_SEL=""    # empty: ask about each missing tool
+# An empty selection asks about each new skill or missing tool.
+SKILLS_SEL=""
+TOOLS_SEL=""
 
-# Where Homebrew puts rustup. It's keg-only, so it's off PATH. Empty without Homebrew.
-# Homebrew's own prefix, not "brew --prefix rustup", which can fetch formula data and is slow.
+# Homebrew's keg-only rustup, off PATH, or empty without Homebrew. "brew --prefix rustup" would be slow.
 BREW_RUSTUP=""
 if command -v brew >/dev/null 2>&1; then
   BREW_RUSTUP="$(brew --prefix 2>/dev/null || true)/opt/rustup/bin/rustup"
@@ -179,12 +174,7 @@ inside_repo() {  # inside_repo <path>: true if <path> resolves into this repo, o
   esac
 }
 
-# ok: already resolves to the source. missing: nothing there. broken: a link to something that no
-# longer exists (for example, after the clone moved). other-link: a link to somewhere else.
-# exists: a real file or folder in the way.
-# These three can't be linked, so they're never acted on: no-source: the source is missing from
-# this clone. in-repo: its folder resolves into this repo. dead-folder: its folder is a link to
-# nothing, so nothing can go there.
+# describe() says what each state means, and settled() names the ones install never acts on.
 link_state() {
   local dest="$1" src="$2"
   if [ ! -e "$src" ]; then
@@ -319,7 +309,6 @@ fi
 
 apply_link practices.md "$PRACTICES_SRC" "$PRACTICES_DEST" "The skills read whatever is at $PRACTICES_DEST."
 
-# Skills: decide which to link, offer missing dependencies, then link.
 # Each skill is asked about at most once: DECLINED keeps a "no" from being asked again.
 CHOSEN=""
 DECLINED=""
@@ -364,8 +353,7 @@ for s in $ALL_SKILLS; do
   done
 done
 
-# Tools: ask before installing each missing one. Never run anything piped from the internet.
-# A failed install is reported, and the rest of the run carries on.
+# Never run anything piped from the internet. A failed install is reported, and the run carries on.
 for t in $ALL_TOOLS; do
   state="$(tool_state "$t")"
   case "$state" in missing|no-toolchain) ;; *) continue ;; esac

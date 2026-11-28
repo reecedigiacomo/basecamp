@@ -1,0 +1,55 @@
+#!/usr/bin/env -S uv run --script --quiet --with pygments==2.19.2 -p >=3.11
+import posixpath
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import source
+
+EXAMPLE = '{ from = "src/ui", to = "src/storage", message = "UI reaches storage through src/api." }'
+
+
+def holds_files(folder):
+    inside = posixpath.normpath(folder) + "/"
+    return any(path.startswith(inside) for path in source.all_files())
+
+
+def main():
+    bans = source.config().get("imports", {}).get("bans", [])
+    errors = 0
+    for ban in bans:
+        if not isinstance(ban, dict) or not all(
+            isinstance(ban.get(k), str) and ban[k].strip()
+            for k in ("from", "to", "message")
+        ):
+            sys.exit(
+                f"{source.CONFIG_FILE}: each entry in [imports] bans needs from, to and "
+                f"message, like {EXAMPLE}. Got: {ban!r}"
+            )
+        for side in ("from", "to"):
+            if not holds_files(ban[side]):
+                print(
+                    f"{source.CONFIG_FILE}: error: a ban's {side} folder, {ban[side]}, "
+                    "holds no files, so the ban never fires. Bans take folders: fix the "
+                    "path (it's case-sensitive) or remove the ban."
+                )
+                errors += 1
+    for path in source.all_files() if bans else []:
+        here = [b for b in bans if source.in_folder(path, b["from"])]
+        for line, target in source.imports(path) if here else []:
+            for ban in here:
+                if source.in_folder(target, ban["to"]) and not source.in_folder(
+                    path, ban["to"]
+                ):
+                    print(
+                        f"{path}:{line}: error: imports {target}, but {ban['from']} may "
+                        f"not import from {ban['to']}. {ban['message']}"
+                    )
+                    errors += 1
+    if errors:
+        print(f"import-bans: {errors} error(s)")
+    return 1 if errors else 0
+
+
+sys.exit(main())

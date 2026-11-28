@@ -9,6 +9,10 @@ Read `~/.claude/basecamp/practices.md` and follow it, all of it.
 | Command | What it does |
 |---|---|
 | `just fmt` | Formats the code |
-| `just lint` | Runs the linter |
+| `just lint` | Runs the linter and every check in `checks/` |
 | `just test` | Runs the tests |
 | `just check` | All of the above, checking without changing anything |
+
+## Checks
+
+`checks/` holds this project's own lint rules, one executable file per rule. `checks.toml` holds their settings: skipped paths, file types, the allowed markdown files, and import bans.

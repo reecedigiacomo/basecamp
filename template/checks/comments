@@ -1,0 +1,44 @@
+#!/usr/bin/env -S uv run --script --quiet --with pygments==2.19.2 -p >=3.11
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import source
+
+INSTEAD = "Say it in a name, a check or an error message instead, or delete it."
+
+
+def main():
+    errors = 0
+    for path in source.files():
+        found = source.comments(path)
+        lines = {
+            n
+            for first, last, block in found
+            if not block
+            for n in range(first, last + 1)
+        }
+        for first, _, block in found:
+            if block:
+                print(f"{path}:{first}: error: block comment. {INSTEAD}")
+                errors += 1
+        starts = sorted(n for n in lines if n - 1 not in lines)
+        for first in starts:
+            last = first
+            while last + 1 in lines:
+                last += 1
+            if last > first:
+                print(
+                    f"{path}:{first}: error: {last - first + 1} comment lines in a "
+                    f"row (lines {first}-{last}). Keep a comment to one line. {INSTEAD}"
+                )
+                errors += 1
+            else:
+                print(f"{path}:{first}: warning: comment line. {INSTEAD}")
+    if errors:
+        print(f"comments: {errors} error(s)")
+    return 1 if errors else 0
+
+
+sys.exit(main())

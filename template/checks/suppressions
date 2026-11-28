@@ -1,0 +1,25 @@
+#!/usr/bin/env -S uv run --script --quiet --with pygments==2.19.2 -p >=3.11
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import source
+
+
+def main():
+    errors = 0
+    for path in source.files():
+        for line, found in sorted(source.suppressions(path)):
+            print(
+                f"{path}:{line}: error: inline lint suppression '{found}'. Fix what "
+                "the rule flags, or turn the rule off for the whole project in the "
+                "linter's config file."
+            )
+            errors += 1
+    if errors:
+        print(f"suppressions: {errors} error(s)")
+    return 1 if errors else 0
+
+
+sys.exit(main())
