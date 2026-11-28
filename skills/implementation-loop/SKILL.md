@@ -57,7 +57,7 @@ You are the conductor for brief #<issue>. You start each stage in a fresh, named
    PR: <link>
    ready to merge · Human Brief <link>
    ```
-   The first line is `PR: none` if implement blocked before opening one. The second line is `ready to merge · Human Brief <link>` when done, `waiting on you · Human Decision <link>` when a Human Decision has an item with no answer, and otherwise `blocked: <reason>`.
+   The first line is `PR: none` if implement blocked before opening one. The second line is `ready to merge · Human Brief <link>` when done and the Human Brief's The ask starts `Recommendation: merge`, `don't merge · Human Brief <link>` when done and it starts `Recommendation: don't merge`, `waiting on you · Human Decision <link>` when a Human Decision has an item with no answer, and otherwise `blocked: <reason>`.
 
 8. **When the human comes back to you,** in this session or by running `/implementation-loop <issue#>` again:
    - **An answer to a Human Decision:** if their words don't start each answer with its item number and a colon (`2:`), or with `all:`, ask them to. Then post their words exactly, as a top-level PR comment whose first line is `Orchestrator` (`gh pr comment --body-file`). Then go to step 1. An answer they post on the PR themselves, in the same form, works too: they just say "resume".
