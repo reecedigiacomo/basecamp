@@ -133,6 +133,8 @@ refuse() { # refuse <language> <project_name>: Copier must refuse the name.
 }
 
 languages=""
+# GitHub's heading anchors: lowercased, spaces as hyphens, other punctuation dropped.
+setup_anchors=$(sed -n 's/^#\{1,6\} //p' "$repo/SETUP.md" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9 _-]//g; s/ /-/g')
 for dir in "$repo"/languages/*/; do
   language=$(basename "$dir")
   languages="$languages $language"
@@ -164,6 +166,10 @@ for dir in "$repo"/languages/*/; do
   expect_failure "$language: the unwired just verify" \
     "just verify isn't set up for this project yet: see SETUP.md (https://github.com/octocat/basecamp/blob/main/SETUP.md" \
     in_project just verify
+  verify_anchor=$(in_project just verify 2>&1 | sed -n 's|.*/SETUP\.md#\([^)]*\)).*|\1|p')
+  if [ -z "$verify_anchor" ] || ! printf '%s\n' "$setup_anchors" | grep -q -x -e "$verify_anchor"; then
+    fail "$language: the unwired just verify links to SETUP.md#$verify_anchor, which isn't a SETUP.md heading"
+  fi
   grep -q 'check.yml' "$project/.github/workflows/ci.yml" &&
     fail "the generated $language CI workflow calls a shared check.yml"
   if [ -f "$dir/self-test" ]; then
