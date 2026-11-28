@@ -8,6 +8,7 @@ allowed = [
   ".github/ISSUE_TEMPLATE/agent-brief.md",
   ".github/pull_request_template.md",
   "CLAUDE.md",
+  "CODING-STANDARDS.md",
   "README.md",
 ]
 

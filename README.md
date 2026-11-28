@@ -30,20 +30,21 @@ Full details: [docs/implementation-loop.md](docs/implementation-loop.md).
 
 ## Install
 
-Fork the repo first: your fork is where you'll edit `practices.md` and the skills to fit how you work. Then clone your fork:
+1. Fork this repo, then clone your fork:
+   ```sh
+   git clone https://github.com/<you>/basecamp
+   cd basecamp
+   ```
+2. Check the plan, then install:
+   ```sh
+   ./install --dry-run
+   ./install
+   ```
+   This links the skills into `~/.claude/skills` and `practices.md` into `~/.claude/basecamp/`, and offers to install `copier`, `just`, `rustup` and `gh`. Options: `./install --help`.
+3. For Godot projects: `brew install --cask godot`, at the version in [`.godot-version`](languages/godot/project/.godot-version). Older versions are in [Godot's archive](https://godotengine.org/download/archive/).
+4. For projects with Git LFS: `brew install git-lfs`, then `git lfs install`.
 
-```sh
-git clone https://github.com/<you>/basecamp
-cd basecamp
-./install --dry-run   # see the plan first
-./install
-```
-
-`install` links the skills into `~/.claude/skills` and `practices.md` into `~/.claude/basecamp/`, then checks for the tools BaseCamp uses (`copier`, `just`, `rustup`, `gh`). It shows a plan first, then asks before linking a skill, replacing anything, or installing a tool. `practices.md` is linked without asking, since the BaseCamp skills read it, and skills you name with `--skills` skip the "Link skill?" question. Anything real it replaces is moved to a backup, never deleted; a replaced link is printed with its old target. Run `./install --help` for options, such as choosing which skills to link or where.
-
-`install` doesn't install Godot or git-lfs: install them by hand (`brew install --cask godot`, `brew install git-lfs`), and with LFS on, run `git lfs install` once. Godot projects need the Godot version pinned in [`languages/godot/project/.godot-version`](languages/godot/project/.godot-version): if brew's is newer, get that one from [Godot's archive](https://godotengine.org/download/archive/).
-
-The links point into your clone, so editing a skill or running `git pull` takes effect right away. It also means the clone has to stay where it is: if you move it, rerun `./install` to repair the links.
+Keep the clone where it is: the links point into it. If you move it, rerun `./install`.
 
 ## Start a project
 
@@ -51,28 +52,13 @@ Follow [SETUP.md](SETUP.md): from `copier copy` to a repo with the GitHub settin
 
 ## Languages
 
-Each language is a plug-in: one folder under [`languages/`](languages/) holding everything that is only that language's. The core in [`template/`](template/) is what every project shares and names no language.
+Each language is one folder under [`languages/`](languages/). [`template/`](template/) is the core every project shares.
 
-| In `languages/<language>/` | What it is |
-|---|---|
-| `project/` | The language's project files, laid out as in a generated project. Copier renders this folder as the project root. |
-| `project/{{ '.' }}` | A symlink to `../../../template`. Copier renders its name as `.`, so the core lands in the project root too. |
-| `justfile` | The `fmt`, `lint`, `test` and `check` recipes, included into the core `justfile`. |
-| `gitignore` | Entries added to the core `.gitignore`. |
-| `ci-install` | The shell lines that install the language's tools in CI, put into the project's CI workflow. |
-| `tools` | The commands the language needs locally, one per line. The self-test skips the language, with a warning, when one is missing. |
-| `name-check.jinja` | Optional. Refuses project names the language can't use, with a message saying why. |
-| `editorconfig` | Optional. Sections added to the core `.editorconfig`. |
-| `self-test` | Optional. More checks, sourced by [`tests/self-test`](tests/self-test) after the project passes `just check`. |
-| `project/checks/languages/<language>.py` | Optional. The language's part of the [checks](#checks): any comment syntax and inline suppressions the core doesn't already scan, the files its tools write, and how its imports resolve for import bans. |
-
-To add a language, copy an existing folder (`cp -R` keeps the symlink), edit its files, and add its name to `language`'s `choices` in [`copier.yml`](copier.yml). Nothing else changes, docs included. `just check` then generates it and checks it alongside the others.
-
-**Fragments are Jinja.** The core's templates include `justfile`, `gitignore`, `ci-install` and `editorconfig`, so Copier renders them as Jinja, with or without a `.jinja` suffix. A just variable (`{{ name }}`) or an Actions expression (`${{ }}`) left bare renders wrongly or stops the copy: wrap the fragment in `{% raw %}…{% endraw %}`, as [Godot's `justfile`](languages/godot/justfile) does. The exception is `ci-install`: BaseCamp's CI also runs it as it is, with `bash -e`, so it must be plain shell with no Jinja and no `${{ }}`. It also can't contain `{{`, `{%` or `{#` anywhere, since Copier still renders it: bash's `${#var}` opens a Jinja comment, so use `$(printf %s "$var" | wc -c)`. `just lint` refuses it otherwise. In `project/`, only files ending in `.jinja` are rendered.
-
-**Projects own their CI.** A generated project gets a complete `.github/workflows/ci.yml` for its language, as its own file, and may add steps to it. `copier update` merges in template changes like any other file. The job's check is named `check / check`, so rulesets made for the shared workflow keep matching. Older projects, whose `ci.yml` calls the shared `check.yml@ci-v1`, keep working: the `ci-v1` branch is frozen and never moves again, so it keeps that workflow. They switch to their own CI when they run `copier update`.
-
-Locally, `just check` runs every language whose tools are installed and skips the rest with a warning. BaseCamp's own CI installs every language's tools and sets `SELF_TEST_ALL_LANGUAGES=1`, so nothing is skipped there.
+To add a language:
+1. `cp -R languages/python languages/<name>` (`-R` keeps the symlink).
+2. Edit the new folder's files.
+3. Add `<name>` to `language`'s `choices` in [`copier.yml`](copier.yml).
+4. Run `just check`. It generates a project in the new language and checks it.
 
 ## Checks
 
@@ -93,9 +79,9 @@ BaseCamp follows them too: its `just lint` runs `comments`, `suppressions` and `
 
 | Path | What it is |
 |---|---|
-| [`practices.md`](practices.md) | The rules every project follows: commits, branches, local checks, writing, PR format, shortcuts, comments and names, and the Agent Brief layout. Written as instructions for agents. |
+| [`practices.md`](practices.md) | The rules every project follows: commits, branches, local checks, writing, PR format, comments and names, and the Agent Brief layout. Written as instructions for agents. |
 | [`skills/`](skills/) | The loop's Claude Code skills: `/agent-brief`, `/implementation-loop`, `/pr-review`, plus the vendored `/grill-me` and `grilling`. |
-| [`docs/`](docs/) | Why things are the way they are: the loop, the practices, and what gets recorded for retrospectives. |
+| [`docs/`](docs/) | Why things are the way they are: the loop, the practices, the principles behind the checks, and what gets recorded for retrospectives. |
 | [`SETUP.md`](SETUP.md) | The walkthrough for starting a project: generate it, push it, and set up its GitHub repo. |
 | [`install`](install) | Sets up a machine: links the skills and practices, checks for tools. |
 | [`.github/workflows/`](.github/workflows/) | BaseCamp's own CI, which runs `just check` with every language's tools installed. |
@@ -111,4 +97,5 @@ BaseCamp is [MIT licensed](LICENSE). Files under [`skills/third-party/`](skills/
 ## Credits
 
 - **[Matt Pocock's skills](https://github.com/mattpocock/skills):** `/grill-me` and `grilling`, vendored as is.
-- **[Ponytail](https://github.com/dietrichgebert/ponytail) by Dietrich Gebert:** the ideas behind the Fit & Impact reviewer's Minimalist ladder, its never-flag list, and shortcut comments.
+- **[Ponytail](https://github.com/dietrichgebert/ponytail) by Dietrich Gebert:** the ideas behind the Fit & Impact reviewer's Minimalist ladder and its never-flag list, and BaseCamp's former shortcut comments.
+- **[All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g) by Lauren Tan:** the principles behind the checks.

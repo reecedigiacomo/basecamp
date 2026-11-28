@@ -13,10 +13,12 @@ yaml = ["template/{{ _copier_conf.answers_file }}.jinja"]
 [markdown]
 allowed = [
   "CLAUDE.md",
+  "CODING-STANDARDS.md",
   "README.md",
   "SETUP.md",
   "docs/implementation-loop.md",
   "docs/practices.md",
+  "docs/principles.md",
   "docs/retrospectives.md",
   "practices.md",
   "skills/agent-brief/SKILL.md",
@@ -30,5 +32,6 @@ allowed = [
   "template/.github/ISSUE_TEMPLATE/agent-brief.md",
   "template/.github/pull_request_template.md",
   "template/CLAUDE.md.jinja",
+  "template/CODING-STANDARDS.md",
   "template/README.md.jinja",
 ]

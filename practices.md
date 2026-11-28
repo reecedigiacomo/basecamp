@@ -47,10 +47,11 @@ Every project has the same four commands:
 
 - **The pre-commit hook runs `just check`** before every commit. A failing check blocks the commit. Fix the problem, then commit.
 - **Never bypass the hook with `--no-verify`** unless the human explicitly gives you permission.
+- **A PR that adds a check also fixes every existing occurrence it catches,** with no list of ignored spots.
 
 ## Writing
 
-Covers everything an agent writes for a reader: PR descriptions, posts, reports (including to the human in chat), commit bodies, and code comments.
+Covers everything an agent writes for a reader: PR descriptions, posts, reports (including to the human in chat), and commit bodies.
 
 - **The code is the source.** Prose says only what the code can't: why, what was dropped, what's risky.
 - **Deletion test:** cut any sentence the reader could get from the code or diff in seconds.
@@ -75,7 +76,6 @@ Closes #N
 Implementation · round <n>
 
 ## Summary
-## Implementation notes
 ## Testing
 ## Merge danger
 ```
@@ -92,26 +92,20 @@ When structure changes (modules, functions, flow), add a Mermaid diagram showing
 
 Docs-only and similar PRs skip the diagram.
 
-#### Implementation notes
-
-What makes this implementation the one we have. Include each part only when there's something to say:
-- **Key decisions and why**
-- **Alternatives considered and dropped**
-- **Known limitations**, including every `shortcut:` comment this PR adds
-
 #### Testing
 
-A status line copied from a real `just test` run, then a reason for every change:
+A status line copied from a real `just test` run, then lists of test names, with no reasons:
 
 ```markdown
 **All 48 pass, 2 skipped** (`just test`)
-- **Added:** `test_parses_quoted_fields` covering quoted fields that contain commas.
-- **Changed:** `test_parse_basic` updated because blank lines are now skipped instead of raising an error.
-- **Skipped:** `test_gpu_path` (no GPU in CI).
+- Added: `test_parses_quoted_fields`, `test_skips_blank_lines`
+- Changed: `test_parse_basic`
+- Removed: `test_old_tokenizer`
+- Skipped: `test_gpu_path`
 ```
 
 - Never write the status line by hand.
-- Every skipped test needs a reason.
+- A skip's reason lives in the test's skip marker in code.
 - Include benchmarks only when the brief names performance.
 
 #### Merge danger
@@ -123,28 +117,9 @@ A status line copied from a real `just test` run, then a reason for every change
   - **medium:** changes behavior that other parts of the project depend on
   - **high:** reaches outside the project, or across most of it: a public interface, a data or storage format, configuration, security, or a dependency upgrade
 
-## Shortcuts
-
-When you deliberately take a shortcut, mark it with a comment in this form:
-
-```
-shortcut: <its limit>, <when to upgrade>
-```
-
-Example: `# shortcut: loads the whole file into memory, fine under ~100MB. Upgrade to streaming if inputs get bigger.`
-
-- **It records a decision, not an oversight.** Reviewers don't flag the limit it names.
-- **List it in the PR** under Known limitations.
-
-A shortcut can never:
-- cover validation of untrusted input, error handling that prevents data loss, security, or accessibility
-- fall short of a requirement in the brief
-
-If its limit will realistically be hit, it's not a shortcut. Do it properly.
-
 ## Comments and names
 
-- **Comments explain why,** per [Writing](#writing).
+- **Don't write comments.** The comment check enforces this.
 - **Names say what something is.** Tests name the behavior they check (`test_skips_blank_lines`, not `test_1`). Variables and functions name their role (`message_count`, not `n2`).
 
 ## Agent Brief
