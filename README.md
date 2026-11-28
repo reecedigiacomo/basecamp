@@ -77,9 +77,9 @@ Locally, `just check` runs every language whose tools are installed and skips th
 
 | Path | What it is |
 |---|---|
-| [`practices.md`](practices.md) | The rules every project follows: commits, branches, local checks, writing, PR format, shortcuts, comments and names, and the Agent Brief layout. Written as instructions for agents. |
+| [`practices.md`](practices.md) | The rules every project follows: commits, branches, local checks, writing, PR format, comments and names, and the Agent Brief layout. Written as instructions for agents. |
 | [`skills/`](skills/) | The loop's Claude Code skills: `/agent-brief`, `/implementation-loop`, `/pr-review`, plus the vendored `/grill-me` and `grilling`. |
-| [`docs/`](docs/) | Why things are the way they are: the loop, the practices, and what gets recorded for retrospectives. |
+| [`docs/`](docs/) | Why things are the way they are: the loop, the practices, the principles behind the checks, and what gets recorded for retrospectives. |
 | [`SETUP.md`](SETUP.md) | The walkthrough for starting a project: generate it, push it, and set up its GitHub repo. |
 | [`install`](install) | Sets up a machine: links the skills and practices, checks for tools. |
 | [`.github/workflows/`](.github/workflows/) | BaseCamp's own CI, which runs `just check` with every language's tools installed. |
@@ -95,4 +95,5 @@ BaseCamp is [MIT licensed](LICENSE). Files under [`skills/third-party/`](skills/
 ## Credits
 
 - **[Matt Pocock's skills](https://github.com/mattpocock/skills):** `/grill-me` and `grilling`, vendored as is.
-- **[Ponytail](https://github.com/dietrichgebert/ponytail) by Dietrich Gebert:** the ideas behind the Fit & Impact reviewer's Minimalist ladder, its never-flag list, and shortcut comments.
+- **[Ponytail](https://github.com/dietrichgebert/ponytail) by Dietrich Gebert:** the ideas behind the Fit & Impact reviewer's Minimalist ladder and its never-flag list, and BaseCamp's former shortcut comments.
+- **[All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g) by Lauren Tan:** the principles behind the checks.

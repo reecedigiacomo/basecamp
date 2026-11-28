@@ -77,7 +77,7 @@ Read `~/.claude/basecamp/practices.md`, all of it. Everything you post follows i
 
    **Next round:** when you accepted findings, the next round is a fix round only if every accepted finding is minor and nothing was escalated. Otherwise it's full, so work done on an answered Human Decision always gets a full review. The summary says which (step 6).
 
-   **Size check:** if the brief is `small` and you judge the PR touches something riskier than small, on your own reading or from a note in the PR description, escalate it as a Human Decision: "re-size to standard?" Ask it once per PR: skip it if an earlier trusted Human Decision on this PR already asked. Never change the size on your own. A yes runs the next review at standard size: its step 1 Weight finds the answer, wherever it was posted, and changes the `Size:` line.
+   **Size check:** if the brief is `small` and you judge the PR touches something riskier than small, on your own reading or from the PR's Merge danger rating, escalate it as a Human Decision: "re-size to standard?" Ask it once per PR: skip it if an earlier trusted Human Decision on this PR already asked. Never change the size on your own. A yes runs the next review at standard size: its step 1 Weight finds the answer, wherever it was posted, and changes the `Size:` line.
 
    **With no brief,** "the brief" above means the PR description. A description has no non-goals or reserved decisions and no brief to change, so those triggers can't fire. No brief approved a one-way door, so that trigger always fires for one. A real finding outside the PR's stated scope is Deferred, not Rejected: reject only findings that are wrong or can't be reproduced.
 
