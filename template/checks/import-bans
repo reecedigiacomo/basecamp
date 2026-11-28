@@ -27,21 +27,30 @@ def bans():
     return listed
 
 
-def empty_folders(listed):
+def bad_folders(listed):
     files = source.listed_files()
     config_text = Path(source.CONFIG_FILE).read_text()
     errors = 0
     for ban in listed:
         for side in ("from", "to"):
             folder = ban[side]
-            if any(source.in_folder(file, folder) for file in files):
+            if Path(posixpath.normpath(folder)).is_file():
+                problem = (
+                    "names a file, but bans take folders. Name the folder that "
+                    "holds it, or move the file into a folder of its own."
+                )
+            elif not any(source.in_folder(file, folder) for file in files):
+                problem = (
+                    "holds no files, so the ban never fires. Fix the path (it's "
+                    "case-sensitive) or remove the ban."
+                )
+            else:
                 continue
             position = config_text.find(f'"{folder}"')
             line = f":{source.line_of(config_text, position)}" if position != -1 else ""
             print(
-                f"{source.CONFIG_FILE}{line}: error: a ban's {side} folder, {folder}, "
-                "holds no files, so the ban never fires. Fix the path (it's "
-                "case-sensitive) or remove the ban."
+                f"{source.CONFIG_FILE}{line}: error: a ban's {side} folder, "
+                f"{folder}, {problem}"
             )
             errors += 1
     return errors
@@ -59,7 +68,7 @@ def main():
     listed = bans()
     if not listed:
         return 0
-    errors = empty_folders(listed)
+    errors = bad_folders(listed)
     files = source.listed_files()
     for path in files:
         bans_here = [b for b in listed if source.in_folder(path, b["from"])]
@@ -67,6 +76,8 @@ def main():
         if find_imports is None:
             continue
         text = source.read(path)
+        if text is None:
+            continue
         found = find_imports(path, text, files)
         for line, target in sorted({(n, posixpath.normpath(t)) for n, t in found}):
             for ban in bans_here:
