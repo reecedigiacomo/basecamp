@@ -77,4 +77,4 @@ In **Settings → Advanced Security** (named **Code security** on some accounts)
 
 `just verify` is how agents run and drive the app while they work, beyond the unit tests. A new project's `verify` fails, saying it isn't set up, until you wire it. It isn't part of `just check`, the pre-commit hook, or CI.
 
-- [ ] Once there's an app to run, replace the `verify` recipe in the project's `justfile` with the project's own way of running and driving the app, such as a CLI the agent calls, or a headless run with scripted input. It fails when the app doesn't do what it should.
+- [ ] Once there's an app to run, replace the `verify` recipe in the project's `justfile` with the project's own way of running and driving the app, such as a CLI the agent calls, or a headless run with scripted input. It runs with no one at the keyboard, exits when it's done, and fails when the app doesn't do what it should.
