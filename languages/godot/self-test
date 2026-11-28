@@ -26,8 +26,7 @@ else
   expect_failure "just test without godot on PATH" "'godot' is not on PATH" \
     env PATH=/usr/bin:/bin "$(command -v just)" --justfile "$project/justfile" test
 fi
-# Stand-in godots: a newer stable one with a patch-less number, as Godot writes x.y.0,
-# and a release candidate of the pinned version.
+# Stand-in godots: a newer stable one with a patch-less number (Godot writes x.y.0 as x.y), and an rc of the pinned one.
 pinned=$(cat "$project/.godot-version")
 fake_godot() { # fake_godot <dir> <version output>
   mkdir "$work/$1"

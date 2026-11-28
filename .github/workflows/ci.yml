@@ -1,5 +1,4 @@
-# BaseCamp's own CI: installs every language's tools, then runs `just check`, whose
-# self-test generates and checks a project for every language in languages/.
+# BaseCamp's own CI: `just check` generates and checks a project for every language in languages/.
 name: CI
 
 on:
@@ -26,8 +25,7 @@ jobs:
           sudo apt-get install -y jq
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      # Each language's install steps, the same ones its generated projects' CI runs,
-      # from its project folder so they read the files a generated project has.
+      # Run from each project folder, so ci-install reads the files a generated project has.
       - name: Install every language's tools
         run: |
           for dir in languages/*/; do

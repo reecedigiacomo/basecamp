@@ -87,6 +87,8 @@ Every project has a `checks/` folder for its own lint rules. Each file directly 
 
 The checks read the files git lists (tracked, or untracked and not ignored), minus `[skip] paths` and the files a language's tools write, such as lockfiles. `[types]` gives more paths a file type, like `shell = ["scripts/*"]`. They run on Python through uv in every language.
 
+BaseCamp follows them too: its `just lint` runs `comments`, `suppressions` and `markdown` from [`template/checks/`](template/checks/) on its own files, with its own [`checks.toml`](checks.toml). [`skills/third-party/`](skills/third-party/) is skipped.
+
 ## What's here
 
 | Path | What it is |

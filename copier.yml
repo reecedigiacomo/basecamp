@@ -1,14 +1,11 @@
-# Copier template for a new BaseCamp project. The core files live in template/, and each
-# language's own files in languages/<language>/project/, which Copier renders as the
-# project root. A symlink there named {{ '.' }} brings in template/ (see README).
+# Each language's project/ folder is the project root, and its {{ '.' }} symlink brings in template/ (see README).
 _subdirectory: "languages/{{ language }}/project"
 _min_copier_version: "9.0.0"
 _message_after_copy: >-
   Next: read SETUP.md (https://github.com/{{ github_owner }}/basecamp/blob/main/SETUP.md)
   and finish the remaining steps.
 
-# README.md is the project's own from the first commit on. Every other file,
-# CLAUDE.md included, updates through Copier's normal 3-way merge.
+# README.md is the project's own from the first commit on. Every other file updates through Copier's 3-way merge.
 _skip_if_exists:
   - README.md
 
@@ -21,9 +18,7 @@ language:
     - rust
     - godot
 
-# A name must be lowercase letters, digits and hyphens. A language may refuse more names
-# in languages/<language>/name-check.jinja, for example ones the project couldn't
-# import or build under.
+# A language may refuse more names in languages/<language>/name-check.jinja.
 project_name:
   type: str
   help: Project name (lowercase letters, digits and hyphens, starting with a letter)

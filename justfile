@@ -12,6 +12,9 @@ lint:
     jq empty template/.claude/settings.json
     uvx ruff format --check {{ checks_code }}
     uvx ruff check {{ checks_code }}
+    template/checks/comments
+    template/checks/suppressions
+    template/checks/markdown
 
 # Template self-test: generates a project for each language and checks it.
 test:

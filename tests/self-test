@@ -1,9 +1,5 @@
 #!/bin/sh
-# Template self-test: for each language in languages/, generates a project from the
-# working tree (uncommitted changes included) into a temp folder, runs `just check` in it,
-# then runs the language's own checks (languages/<language>/self-test, if any).
-# A language whose tools (languages/<language>/tools) aren't on PATH is skipped with a
-# warning. With SELF_TEST_ALL_LANGUAGES=1, as in BaseCamp's CI, a missing tool fails instead.
+# Generates and checks a project per language. One missing its tools is skipped, or fails with SELF_TEST_ALL_LANGUAGES=1.
 set -eu
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,8 +23,7 @@ fail() {
   failures=$((failures + 1))
 }
 
-generate() { # generate <language> <dest> [project_name] [lfs]
-  # --vcs-ref=HEAD makes Copier include uncommitted changes in the working tree.
+generate() { # generate <language> <dest> [project_name] [lfs], uncommitted changes included (--vcs-ref=HEAD)
   uvx copier copy --quiet --trust --defaults --vcs-ref=HEAD \
     --data "project_name=${3:-sample-parser}" \
     --data "description=A sample parser" \
@@ -188,8 +183,7 @@ else
 fi
 
 echo "== project names the core validator refuses"
-# These fail the core check in copier.yml before any name-check.jinja runs, so one
-# language covers them. Each language's own self-test checks its name-check.jinja.
+# These fail before any name-check.jinja runs, so one language covers them.
 refuse "$first_language" 1-starts-with-a-digit
 refuse "$first_language" ends-with-
 

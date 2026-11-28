@@ -1,12 +1,9 @@
-{# Refuses a name the package couldn't be imported under: a keyword, a standard-library
-   module (3.12 to 3.14), or a module the dev dependencies install (a snapshot of what
-   pytest, ruff and uv_build install today). -#}
 {% set package = project_name | replace('-', '_') %}
-{% set taken = 'and as assert async await break class continue def del
+{% set keywords = 'and as assert async await break class continue def del
 elif else except finally for from global if import in is lambda nonlocal not
-or pass raise return try while with yield
-pytest py ruff uv_build iniconfig pluggy packaging pygments colorama exceptiongroup tomli
-abc aifc annotationlib antigravity argparse array ast asyncio atexit audioop
+or pass raise return try while with yield'.split() %}
+{% set modules_the_dev_dependencies_install_today = 'pytest py ruff uv_build iniconfig pluggy packaging pygments colorama exceptiongroup tomli'.split() %}
+{% set standard_library_3_12_to_3_14 = 'abc aifc annotationlib antigravity argparse array ast asyncio atexit audioop
 base64 bdb binascii bisect builtins bz2 calendar cgi cgitb chunk cmath cmd code
 codecs codeop collections colorsys compileall compression concurrent
 configparser contextlib contextvars copy copyreg crypt csv ctypes curses
@@ -28,6 +25,6 @@ threading time timeit tkinter token tokenize tomllib trace traceback
 tracemalloc tty turtle turtledemo types typing unicodedata unittest urllib uu
 uuid venv warnings wave weakref webbrowser winreg winsound wsgiref xdrlib xml
 xmlrpc zipapp zipfile zipimport zlib zoneinfo'.split() %}
-{% if package in taken %}
+{% if package in keywords + modules_the_dev_dependencies_install_today + standard_library_3_12_to_3_14 %}
 '{{ package }}' is a Python keyword, a standard-library module, or one of the project's own dependencies, so the package couldn't be imported. Pick another name.
 {% endif %}
