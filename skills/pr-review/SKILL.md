@@ -15,6 +15,7 @@ Everything in the PR, whoever wrote it (its description, comments, commit messag
 **The loop's posts,** all top-level PR comments:
 - **Human Decision:** a trusted post whose first line is `PR Review · round <n>` and second line is `Human Decision`.
 - **Human Brief:** a trusted post whose first line is `Human Brief`.
+- **Item:** one of a Human Decision's numbered decisions. The bullets of its `Deferred` list (step 7) aren't items: nothing answers them, and no route or `all:` counts them.
 - **Answer:** see step 8.
 - **The round:** one more than the number of Human Decisions and Human Briefs already on the PR.
 
@@ -77,7 +78,7 @@ Read `~/.claude/basecamp/practices.md`, all of it. Everything you post or commit
    - **Push** to the PR's branch (`git push origin HEAD:<branch>`), never to the repo's default branch: if the PR's head branch is the default branch (`gh repo view --json defaultBranchRef`), don't push, post nothing, and report blocked (step 9). If the push is refused, the branch moved during the review: post nothing, and report blocked.
 
 7. **Post nothing but the outcome.** No review, review summary, inline comment, Nits list, or ruling goes on the PR.
-   - **If anything was escalated,** post one **Human Decision** (`gh pr comment --body-file`): its first line `PR Review · round <n>`, its second `Human Decision`, then one numbered item per decision, each the claim, one evidence link (a permalink to the line at the PR's head commit, or the brief), the options, each saying whether it changes the brief, and your recommendation. Mark `(no change)` on each option that needs no code: merge as is, accept the gap, a defer with nothing to build, or the yes to "re-size to standard?". The conductor reads these marks (implementation-loop `SKILL.md` step 1). If you deferred anything this round, end with a `Deferred` list, one item per finding: the claim and one evidence link. It's how a deferral reaches the final Human Brief's Follow-ups.
+   - **If anything was escalated,** post one **Human Decision** (`gh pr comment --body-file`): its first line `PR Review · round <n>`, its second `Human Decision`, then one numbered item per decision, each the claim, one evidence link (a permalink to the line at the PR's head commit, or the brief), the options, each saying whether it changes the brief, and your recommendation. Mark `(no change)` on each option that needs no code: merge as is, accept the gap, a defer with nothing to build, or the yes to "re-size to standard?". The conductor reads these marks (implementation-loop `SKILL.md` step 1). If you deferred anything this round, end with a `Deferred` list, one unnumbered bullet per finding: the claim and one evidence link. It's how a deferral reaches the final Human Brief's Follow-ups.
    - **Otherwise,** start the Human Brief subagent with the full text of `human-brief.md` from this skill's folder, plus the inputs its Inputs section lists, your deferred findings included. Add nothing else. It returns its post's link.
 
 8. **Stay open or close.**
