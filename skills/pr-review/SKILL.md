@@ -74,7 +74,7 @@ Read `~/.claude/basecamp/practices.md`, all of it. Everything you post or commit
    - **One commit per finding,** per the commit standard. Its body's first line is `PR Review · round <n>`, then a line `Mechanism: <name>` naming the component, data path, or algorithm the finding is in, which the Human Brief counts. End it with the Claude co-author line.
    - **Every commit passes `just check`.** A finding you can't fix within the brief, so that the check passes, is escalated instead: drop its commit (`git reset --hard` to your last good commit).
    - **The PR description still matches the code:** where a fix changes what it says, edit it (`gh pr edit --body-file`), keeping its signature.
-   - **Push** to the PR's branch (`git push origin HEAD:<branch>`). If the push is refused, the branch moved during the review: post nothing, and report blocked (step 9).
+   - **Push** to the PR's branch (`git push origin HEAD:<branch>`), never to the repo's default branch: if the PR's head branch is the default branch (`gh repo view --json defaultBranchRef`), don't push, post nothing, and report blocked (step 9). If the push is refused, the branch moved during the review: post nothing, and report blocked.
 
 7. **Post nothing but the outcome.** No review, review summary, inline comment, Nits list, or ruling goes on the PR.
    - **If anything was escalated,** post one **Human Decision** (`gh pr comment --body-file`): its first line `PR Review · round <n>`, its second `Human Decision`, then one numbered item per decision, each the claim, one evidence link (a permalink to the line at the PR's head commit, or the brief), the options, each saying whether it changes the brief, and your recommendation. Mark `(no change)` on each option that needs no code: merge as is, accept the gap, a defer with nothing to build, or the yes to "re-size to standard?". The conductor reads these marks (implementation-loop `SKILL.md` step 1). If you deferred anything this round, end with a `Deferred` list, one item per finding: the claim and one evidence link. It's how a deferral reaches the final Human Brief's Follow-ups.
@@ -89,6 +89,7 @@ Read `~/.claude/basecamp/practices.md`, all of it. Everything you post or commit
    - `review r<n>: Human Decision <link> · PR #<PR>`
    - or `review r<n>: Human Brief <link> · PR #<PR>`
    - or `review r<n>: blocked, push refused · PR #<PR>`
+   - or `review r<n>: blocked, head branch is the default branch · PR #<PR>`
    - or, for a fork: `refused: PR #<PR> is from a fork (<owner>), review it by hand`
 
    With `--report-to`, append it to that file. Otherwise, tell the human.
