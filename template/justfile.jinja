@@ -1,6 +1,10 @@
-# Every BaseCamp project has the same four commands, fmt, lint, test and check, from the language plug-in below.
+# Every BaseCamp project has the same four checks, fmt, lint, test and check, from the language plug-in below, and a verify that each project wires itself.
 
 {% include 'languages/' ~ language ~ '/justfile' %}
+
+verify:
+    @echo "just verify isn't set up for this project yet: see SETUP.md (https://github.com/{{ github_owner }}/basecamp/blob/main/SETUP.md#7-wire-up-just-verify)" >&2
+    @exit 1
 
 _checks:
     #!/bin/sh

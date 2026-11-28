@@ -49,6 +49,15 @@ Every project has the same four commands:
 - **Never bypass the hook with `--no-verify`** unless the human explicitly gives you permission.
 - **A PR that adds a check also fixes every existing occurrence it catches,** with no list of ignored spots.
 
+Every project made from the template also has `just verify`, its own command outside `just check`:
+
+| Command | What it does |
+|---|---|
+| `just verify` | Runs and drives the app, the project's own way |
+
+- **It isn't part of `just check`,** the pre-commit hook, or CI.
+- **Until a project wires it** (BaseCamp's `SETUP.md` says how), it fails saying it isn't set up. A project without a `verify` recipe counts as not set up too.
+
 ## Writing
 
 Covers everything an agent writes for a reader: PR descriptions, posts, reports (including to the human in chat), and commit bodies.
