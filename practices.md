@@ -11,7 +11,7 @@ Use Conventional Commits: `type(scope): summary`.
 - **Types:** `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`, `style`.
 - **Scope:** the part of the project the commit touches. Optional.
 - **Summary:** what changed, in plain words.
-- **Body:** optional. Use it when the reason isn't obvious from the summary.
+- **Body:** optional. It says what changed when the summary can't hold it all, never why ([Writing](#writing)).
 
 ### Size
 
@@ -53,7 +53,8 @@ Every project has the same four commands:
 
 Covers everything an agent writes for a reader: PR descriptions, posts, reports (including to the human in chat), and commit bodies.
 
-- **The code is the source.** Prose says only what the code can't: why, what was dropped, what's risky.
+- **The code is the source.** Prose says only what the code can't.
+- **Why goes only to the human:** why, what was dropped, and the tradeoff go only in posts to the human, Human Decisions and the Human Brief, so PR descriptions and commit bodies say what changed, never why the agent chose it.
 - **Deletion test:** cut any sentence the reader could get from the code or diff in seconds.
 - **Point, don't describe:** link `file:line` or the diff thread instead of explaining the code.
 - **Lead with the conclusion.**
@@ -82,7 +83,7 @@ Implementation · round <n>
 
 #### Summary
 
-1–3 sentences on what the PR does and why.
+1–3 sentences on what the PR does, never why ([Writing](#writing)).
 
 When structure changes (modules, functions, flow), add a Mermaid diagram showing only the area around the change, using this legend:
 - **added:** green
