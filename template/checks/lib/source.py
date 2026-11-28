@@ -18,8 +18,8 @@ from pygments.util import ClassNotFound
 
 CONFIG_FILE = "checks.toml"
 LEXERS = {
-    "justfile": "bash",
-    "*.just": "bash",
+    "justfile": "just",
+    "*.just": "just",
     ".*ignore": "bash",
     ".gitattributes": "bash",
     "*.md": "text",
@@ -41,11 +41,17 @@ SUPPRESSIONS = {
 }
 
 DOCSTRING_OWNERS = {"def", "class"}
-HEREDOC = r"""<<-?[ \t]*(["']?)\\?(\w+)\1[^\n]*\n(?:[^\n]*\n)*?\t*\2(?=\n|\Z)"""
+HEREDOC = r"""<<(-)?[ \t]*(["']?)\\?(\w+)\2[^\n]*\n(?:[^\n]*\n)*?{}\3(?=\n|\Z)"""
+SHELL_HEREDOC = (HEREDOC.format(r"(?(1)\t*)"), String.Heredoc)
+RECIPE_HEREDOC = (HEREDOC.format(r"[ \t]*"), String.Heredoc)
 
 
 class HeredocBashLexer(BashLexer):
-    tokens: ClassVar[dict] = {"basic": [(HEREDOC, String.Heredoc), inherit]}
+    tokens: ClassVar[dict] = {"basic": [SHELL_HEREDOC, inherit]}
+
+
+class JustLexer(BashLexer):
+    tokens: ClassVar[dict] = {"basic": [RECIPE_HEREDOC, inherit]}
 
 
 @cache
@@ -139,7 +145,9 @@ def lexer_alias(path: str, text: str) -> str | None:
 def lexer_for(path: str, text: str):
     alias = lexer_alias(path, text)
     try:
-        root = type(get_lexer_by_name(alias)) if alias else None
+        root = (
+            JustLexer if alias == "just" else alias and type(get_lexer_by_name(alias))
+        )
     except ClassNotFound:
         sys.exit(
             f"{CONFIG_FILE}: [types] names '{alias}', which isn't a Pygments lexer name, like bash or yaml."

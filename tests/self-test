@@ -113,9 +113,11 @@ check_the_checks() { # check_the_checks <language>: the checks every language's 
   expect_failure "$1: two shell comment lines in a row" "sample.sh:1: error: 2 comment lines" in_project just lint
   printf 'cat <<"EOF"\n# one\n# two\nEOF\ncat <<EOF2\n# see EOF2 docs\n# again\nEOF2\n' >"$sample"
   expect_silent "$1: # lines inside heredocs" sample.sh in_project just lint
+  { printf 'heredocs:\n    #!/bin/sh\n'; sed 's/^/    /' "$sample"; } >"$project/sample.just"
+  expect_silent "$1: # lines inside a justfile recipe's heredocs" sample.just in_project just lint
   printf 'echo $1 # shellcheck disable=SC2086\n' >"$sample"
   expect_failure "$1: a shellcheck suppression" "sample.sh:1: error: inline lint suppression" in_project just lint
-  rm "$sample"
+  rm "$sample" "$project/sample.just"
   with_ban src/nowhere src "Never fires."
   expect_failure "$1: a ban whose folder holds no files" "src/nowhere, holds no files" in_project just lint
   cp "$work/checks.toml" "$project/checks.toml"
