@@ -52,6 +52,76 @@ expect_failure() {
   fi
 }
 
+expect_pass() { # expect_pass <what> <expected output, or empty> <command>...
+  what=$1 expected=$2
+  shift 2
+  if output=$("$@" 2>&1); then
+    case $output in
+      *"$expected"*) echo "ok   $what passes" ;;
+      *) echo "$output" >&2; fail "$what passed without '$expected'" ;;
+    esac
+  else
+    echo "$output" >&2
+    fail "$what failed"
+  fi
+}
+
+expect_silent() { # expect_silent <what> <file> <command>...: passes and never names the file.
+  what=$1 file=$2
+  shift 2
+  if output=$("$@" 2>&1); then
+    case $output in
+      *"$file"*) echo "$output" >&2; fail "$what passed but named $file" ;;
+      *) echo "ok   $what passes silently" ;;
+    esac
+  else
+    echo "$output" >&2
+    fail "$what failed"
+  fi
+}
+
+in_project() { (cd "$project" && "$@"); }
+
+with_ban() { # with_ban <from> <to> <message>: adds one import ban to the project's empty list.
+  sed "s|^bans = \[\]\$|bans = [{ from = \"$1\", to = \"$2\", message = \"$3\" }]|" \
+    "$work/checks.toml" >"$project/checks.toml"
+  grep -q "$3" "$project/checks.toml" || fail "with_ban: checks.toml has no empty bans list to fill"
+}
+
+check_the_checks() { # check_the_checks <language>: the checks every language's project gets.
+  cp "$project/checks.toml" "$work/checks.toml"
+  printf '#!/bin/sh\necho "always-fails: fails on purpose" >&2\nexit 1\n' >"$project/checks/always-fails"
+  chmod +x "$project/checks/always-fails"
+  expect_failure "$1: a failing check file" "fails on purpose" in_project just lint
+  chmod -x "$project/checks/always-fails"
+  expect_failure "$1: a check file that isn't executable" "must be executable" in_project just lint
+  rm "$project/checks/always-fails"
+  expect_pass "$1: just lint once the failing check is gone" "" in_project just lint
+
+  touch "$project/notes.md"
+  expect_failure "$1: an unlisted notes.md" "notes.md: error: markdown file not on the allowed list" in_project just lint
+  sed 's|^allowed = \[$|allowed = ["notes.md",|' "$work/checks.toml" >"$project/checks.toml"
+  expect_pass "$1: notes.md on the allowed list" "" in_project just lint
+  cp "$work/checks.toml" "$project/checks.toml"
+  rm "$project/notes.md"
+  listed=$(sed -n 's|^  "\(.*\.md\)",$|\1|p' "$project/checks.toml" | sort)
+  generated=$(cd "$project" && git ls-files --others --exclude-standard '*.md' | sort)
+  [ "$listed" = "$generated" ] ||
+    fail "$1: the allowed markdown list ($listed) isn't exactly the generated markdown files ($generated)"
+
+  sample="$project/sample.sh"
+  printf 'echo "a # b" '"'"'c # d'"'"'\n' >"$sample"
+  expect_silent "$1: a shell string containing #" sample.sh in_project just lint
+  printf '#!/bin/sh\n# why this runs\necho hi\n' >"$sample"
+  expect_pass "$1: a shebang and one shell comment line" "sample.sh:2: warning" in_project just lint
+  printf '# one\n# two\necho hi\n' >"$sample"
+  expect_failure "$1: two shell comment lines in a row" "sample.sh:1: error: 2 comment lines" in_project just lint
+  printf 'echo $1 # shellcheck disable=SC2086\n' >"$sample"
+  expect_failure "$1: a shellcheck suppression" "sample.sh:1: error: inline lint suppression" in_project just lint
+  rm "$sample"
+  [ -z "$(find "$project/checks" -name __pycache__)" ] || fail "$1: the checks wrote __pycache__ into checks/"
+}
+
 refuse() { # refuse <language> <project_name>: Copier must refuse the name.
   if generate "$1" "$work/refused-$1-$2" "$2" >/dev/null 2>&1; then
     fail "copier accepted project_name=$2 for $1"
@@ -83,7 +153,9 @@ for dir in "$repo"/languages/*/; do
   echo "== $language"
   project="$work/$language"
   generate "$language" "$project"
+  git -C "$project" init -q
   (cd "$project" && just check) || fail "just check in the generated $language project"
+  check_the_checks "$language"
   for recipe in fmt lint test check; do
     just --justfile "$project/justfile" --show "$recipe" >/dev/null 2>&1 ||
       fail "the generated $language justfile has no '$recipe' recipe"

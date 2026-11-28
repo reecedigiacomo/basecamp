@@ -15,3 +15,25 @@ refuse python class
 refuse python json
 refuse python pytest
 refuse python py
+
+sample="$project/src/sample_parser/sample.py"
+printf 'GREETING = "# not a comment"\n' >"$sample"
+expect_silent "python: a string containing #" sample.py in_project just lint
+printf 'def answer():\n    return 42  # why 42\n' >"$sample"
+expect_pass "python: one comment line" "src/sample_parser/sample.py:2: warning" in_project just lint
+printf '# one\n# two\nANSWER = 42\n' >"$sample"
+expect_failure "python: two comment lines in a row" "src/sample_parser/sample.py:1: error: 2 comment lines" in_project just lint
+printf 'def answer():\n    """The answer.\n\n    Always 42."""\n    return 42\n' >"$sample"
+expect_failure "python: a multi-line docstring" "src/sample_parser/sample.py:2: error" in_project just lint
+printf 'import os  # noqa: F401\n' >"$sample"
+expect_failure "python: a noqa comment" "src/sample_parser/sample.py:1: error: inline lint suppression" in_project just lint
+rm "$sample"
+
+mkdir "$project/src/sample_parser/ui" "$project/src/sample_parser/storage"
+printf 'def load():\n    return 1\n' >"$project/src/sample_parser/storage/__init__.py"
+printf 'from sample_parser.storage import load\n\nVALUE = load()\n' >"$project/src/sample_parser/ui/__init__.py"
+expect_pass "python: an import with the ban list empty" "" in_project just lint
+with_ban src/sample_parser/ui src/sample_parser/storage "UI code goes through the api."
+expect_failure "python: an import a ban forbids" "UI code goes through the api." in_project just lint
+cp "$work/checks.toml" "$project/checks.toml"
+rm -r "$project/src/sample_parser/ui" "$project/src/sample_parser/storage"

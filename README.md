@@ -64,6 +64,7 @@ Each language is a plug-in: one folder under [`languages/`](languages/) holding 
 | `name-check.jinja` | Optional. Refuses project names the language can't use, with a message saying why. |
 | `editorconfig` | Optional. Sections added to the core `.editorconfig`. |
 | `self-test` | Optional. More checks, sourced by [`tests/self-test`](tests/self-test) after the project passes `just check`. |
+| `project/checks/languages/<language>.py` | Optional. The language's part of the [checks](#checks): its comment syntax and inline suppressions, the files its tools write, and how its imports resolve for import bans. |
 
 To add a language, copy an existing folder (`cp -R` keeps the symlink), edit its files, and add its name to `language`'s `choices` in [`copier.yml`](copier.yml). Nothing else changes, docs included. `just check` then generates it and checks it alongside the others.
 
@@ -72,6 +73,19 @@ To add a language, copy an existing folder (`cp -R` keeps the symlink), edit its
 **Projects own their CI.** A generated project gets a complete `.github/workflows/ci.yml` for its language, as its own file, and may add steps to it. `copier update` merges in template changes like any other file. The job's check is named `check / check`, so rulesets made for the shared workflow keep matching. Older projects, whose `ci.yml` calls the shared `check.yml@ci-v1`, keep working: the `ci-v1` branch is frozen and never moves again, so it keeps that workflow. They switch to their own CI when they run `copier update`.
 
 Locally, `just check` runs every language whose tools are installed and skips the rest with a warning. BaseCamp's own CI installs every language's tools and sets `SELF_TEST_ALL_LANGUAGES=1`, so nothing is skipped there.
+
+## Checks
+
+Every project has a `checks/` folder for its own lint rules. Each file directly in it is one check: an executable that prints its own errors, naming the file and line, and exits non-zero to fail. `just lint`, and so `just check`, runs every one. To add a rule, add a file there and `chmod +x` it. The shared code lives in `checks/lib/` and `checks/languages/`, and the settings in `checks.toml` at the project root.
+
+| Check | Fails on |
+|---|---|
+| `comments` | Two or more comment lines in a row (a doc comment or docstring counts), or any block comment, like `/* */` or `{# #}`. A single comment line only warns. A shebang isn't a comment, and neither is a `#` in a string or heredoc. |
+| `suppressions` | An inline lint suppression, like `# noqa`, `#[allow(...)]` or `# gdlint: ignore`. Turn the rule off in the linter's config file instead. |
+| `markdown` | A markdown file missing from `[markdown] allowed`. A new project's list holds the markdown files it's generated with. |
+| `import-bans` | An import that a ban in `[imports] bans` forbids. `{ from = "src/ui", to = "src/storage", message = "UI code reaches storage through src/api." }` says files in `src/ui` may not import from `src/storage`. The list starts empty. |
+
+The checks read the files git lists (tracked, or untracked and not ignored), minus `[skip] paths` and the files a language's tools write, such as lockfiles. `[types]` gives more paths a file type, like `shell = ["scripts/*"]`. They run on Python through uv in every language.
 
 ## What's here
 

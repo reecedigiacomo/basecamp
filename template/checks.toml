@@ -1,0 +1,15 @@
+[skip]
+paths = [".copier-answers.yml"]
+
+[types]
+
+[markdown]
+allowed = [
+  ".github/ISSUE_TEMPLATE/agent-brief.md",
+  ".github/pull_request_template.md",
+  "CLAUDE.md",
+  "README.md",
+]
+
+[imports]
+bans = []

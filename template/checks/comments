@@ -1,0 +1,50 @@
+#!/usr/bin/env -S uv run --script --quiet -p >=3.11
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import source
+
+INSTEAD = "Say it in a name, a check or an error message instead, or delete it."
+
+
+def comment_runs(comments):
+    lines = sorted({n for c in comments for n in range(c.first_line, c.last_line + 1)})
+    runs = []
+    for line in lines:
+        if runs and line == runs[-1][1] + 1:
+            runs[-1][1] = line
+        else:
+            runs.append([line, line])
+    return runs
+
+
+def main():
+    errors = 0
+    for path in source.project_files():
+        found = source.scan_file(path)
+        if found is None:
+            continue
+        comments = found[0].comments
+        for comment in comments:
+            if comment.block:
+                print(f"{path}:{comment.first_line}: error: block comment. {INSTEAD}")
+                errors += 1
+        for first, last in comment_runs([c for c in comments if not c.block]):
+            if last > first:
+                count = last - first + 1
+                print(
+                    f"{path}:{first}: error: {count} comment lines in a row "
+                    f"(lines {first}-{last}). Keep a comment to one line. {INSTEAD}"
+                )
+                errors += 1
+            else:
+                print(f"{path}:{first}: warning: comment line. {INSTEAD}")
+    if errors:
+        print(f"comments: {errors} error(s)")
+        return 1
+    return 0
+
+
+sys.exit(main())

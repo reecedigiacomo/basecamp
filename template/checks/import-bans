@@ -1,0 +1,65 @@
+#!/usr/bin/env -S uv run --script --quiet -p >=3.11
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+import source
+
+BAN_EXAMPLE = (
+    '{ from = "src/ui", to = "src/storage", '
+    'message = "UI code reaches storage through src/api." }'
+)
+
+
+def bans():
+    listed = source.config().get("imports", {}).get("bans", [])
+    for ban in listed:
+        fields = ("from", "to", "message")
+        if not isinstance(ban, dict) or not all(
+            isinstance(ban.get(f), str) and ban[f].strip() for f in fields
+        ):
+            sys.exit(
+                f"{source.CONFIG_FILE}: each entry in [imports] bans needs from, to "
+                f"and message, like {BAN_EXAMPLE}. Got: {ban!r}"
+            )
+    return listed
+
+
+def importer_for(path):
+    for language in source.languages():
+        for pattern, find_imports in getattr(language, "IMPORTS", {}).items():
+            if source.matches(path, pattern):
+                return find_imports
+    return None
+
+
+def main():
+    listed = bans()
+    if not listed:
+        return 0
+    files = source.project_files()
+    errors = 0
+    for path in files:
+        bans_here = [b for b in listed if source.within(path, b["from"])]
+        find_imports = importer_for(path) if bans_here else None
+        if find_imports is None:
+            continue
+        text = source.read(path)
+        for line, target in sorted(set(find_imports(path, text, files))):
+            for ban in bans_here:
+                if source.within(target, ban["to"]) and not source.within(
+                    path, ban["to"]
+                ):
+                    print(
+                        f"{path}:{line}: error: imports {target}, but {ban['from']} "
+                        f"may not import from {ban['to']}. {ban['message']}"
+                    )
+                    errors += 1
+    if errors:
+        print(f"import-bans: {errors} error(s)")
+        return 1
+    return 0
+
+
+sys.exit(main())

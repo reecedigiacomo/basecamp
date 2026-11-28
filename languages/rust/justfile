@@ -1,14 +1,14 @@
 fmt:
     cargo fmt
 
-lint:
+lint: checks
     cargo clippy --all-targets -- -D warnings
 
 test:
     cargo test
 
 # Checks everything without changing anything.
-check:
+check: checks
     cargo fmt --check
     cargo clippy --all-targets -- -D warnings
     cargo test
