@@ -10,6 +10,10 @@ Turn on the pre-commit hook, which runs `just check` before every commit:
 git config core.hooksPath .githooks
 ```
 
+## Checks
+
+`just lint` also runs every file in `checks/`, this project's own lint rules. Their settings live in `checks.toml`: skipped paths, file types, the allowed markdown files, and import bans.
+
 ## Updating from the template
 
 This project was made from the BaseCamp template. To bring in template changes, run the update by hand on a branch, never on `main`:
