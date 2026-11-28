@@ -159,8 +159,11 @@ for dir in "$repo"/languages/*/; do
   (cd "$project" && just check) || fail "just check in the generated $language project"
   check_the_checks "$language"
   recipes=$(just --justfile "$project/justfile" --summary)
-  [ "$recipes" = "check fmt lint test" ] ||
-    fail "the generated $language justfile lists '$recipes', not exactly check, fmt, lint and test"
+  [ "$recipes" = "check fmt lint test verify" ] ||
+    fail "the generated $language justfile lists '$recipes', not exactly check, fmt, lint, test and verify"
+  expect_failure "$language: the unwired just verify" \
+    "just verify isn't set up for this project yet: see SETUP.md (https://github.com/octocat/basecamp/blob/main/SETUP.md" \
+    in_project just verify
   grep -q 'check.yml' "$project/.github/workflows/ci.yml" &&
     fail "the generated $language CI workflow calls a shared check.yml"
   if [ -f "$dir/self-test" ]; then
