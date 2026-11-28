@@ -159,10 +159,9 @@ for dir in "$repo"/languages/*/; do
   git -C "$project" init -q
   (cd "$project" && just check) || fail "just check in the generated $language project"
   check_the_checks "$language"
-  for recipe in fmt lint test check; do
-    just --justfile "$project/justfile" --show "$recipe" >/dev/null 2>&1 ||
-      fail "the generated $language justfile has no '$recipe' recipe"
-  done
+  recipes=$(just --justfile "$project/justfile" --summary)
+  [ "$recipes" = "check fmt lint test" ] ||
+    fail "the generated $language justfile lists '$recipes', not exactly check, fmt, lint and test"
   grep -q 'check.yml' "$project/.github/workflows/ci.yml" &&
     fail "the generated $language CI workflow calls a shared check.yml"
   if [ -f "$dir/self-test" ]; then

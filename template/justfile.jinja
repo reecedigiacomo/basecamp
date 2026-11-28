@@ -2,8 +2,7 @@
 
 {% include 'languages/' ~ language ~ '/justfile' %}
 
-# Runs every check file in checks/: the project's own lint rules.
-checks:
+_checks:
     #!/bin/sh
     failed=0
     for check in checks/*; do
