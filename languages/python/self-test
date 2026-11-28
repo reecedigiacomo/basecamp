@@ -24,9 +24,16 @@ printf '# one\n# two\nANSWER = 42\n' >"$sample"
 expect_failure "python: two comment lines in a row" "src/sample_parser/sample.py:1: error: 2 comment lines" in_project just lint
 printf 'def answer():\n    """The answer.\n\n    Always 42."""\n    return 42\n' >"$sample"
 expect_failure "python: a multi-line docstring" "src/sample_parser/sample.py:2: error" in_project just lint
+printf 'def answer():\n    x = 42\n    """Why 42.\n\n    Always."""\n    return x\n' >"$sample"
+expect_failure "python: a bare multi-line string in a function" "src/sample_parser/sample.py:3: error" in_project just lint
+printf '# pyright: strict\nANSWER = 42\n' >"$sample"
+expect_pass "python: a pyright: strict comment" "src/sample_parser/sample.py:1: warning" in_project just lint
 printf 'import os  # noqa: F401\n' >"$sample"
 expect_failure "python: a noqa comment" "src/sample_parser/sample.py:1: error: inline lint suppression" in_project just lint
 rm "$sample"
+printf '# one\n# two\nANSWER: int\n' >"$project/src/sample_parser/sample.pyi"
+expect_failure "python: two comment lines in a .pyi file" "src/sample_parser/sample.pyi:1: error: 2 comment lines" in_project just lint
+rm "$project/src/sample_parser/sample.pyi"
 
 mkdir "$project/src/sample_parser/ui" "$project/src/sample_parser/storage"
 printf 'def load():\n    return 1\n' >"$project/src/sample_parser/storage/__init__.py"
@@ -34,5 +41,10 @@ printf 'from sample_parser.storage import load\n\nVALUE = load()\n' >"$project/s
 expect_pass "python: an import with the ban list empty" "" in_project just lint
 with_ban src/sample_parser/ui src/sample_parser/storage "UI code goes through the api."
 expect_failure "python: an import a ban forbids" "UI code goes through the api." in_project just lint
+mv "$project/src/sample_parser/ui/__init__.py" "$project/src/sample_parser/ui.py"
+rmdir "$project/src/sample_parser/ui"
+expect_failure "python: an import from a module's root file a ban forbids" "src/sample_parser/ui.py:1: error: imports src/sample_parser/storage" in_project just lint
+mkdir "$project/src/sample_parser/ui"
+mv "$project/src/sample_parser/ui.py" "$project/src/sample_parser/ui/__init__.py"
 cp "$work/checks.toml" "$project/checks.toml"
 rm -r "$project/src/sample_parser/ui" "$project/src/sample_parser/storage"

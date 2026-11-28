@@ -1,8 +1,10 @@
 import ast
 import bisect
 import fnmatch
+import functools
 import importlib.util
 import io
+import posixpath
 import re
 import subprocess
 import sys
@@ -107,6 +109,11 @@ def lex(text: str, rules: Rules) -> Spans:
         if rules.backslash_escapes and c == "\\":
             i += 2
             continue
+        if rules.heredocs:
+            end = arithmetic_end(text, i)
+            if end is not None:
+                i = end
+                continue
         if (
             rules.heredocs
             and text.startswith("<<", i)
@@ -152,6 +159,20 @@ def marker_counts(text: str, i: int, rules: Rules) -> bool:
     if rules.marker_needs_word_start:
         return i == 0 or text[i - 1] in WORD_BREAKS
     return True
+
+
+def arithmetic_end(text: str, i: int) -> int | None:
+    if text.startswith("$((", i):
+        j = i + 3
+    elif text.startswith("((", i) and (i == 0 or text[i - 1] in WORD_BREAKS):
+        j = i + 2
+    else:
+        return None
+    depth = 2
+    while j < len(text) and depth:
+        depth += {"(": 1, ")": -1}.get(text[j], 0)
+        j += 1
+    return j
 
 
 def skip_heredoc(text: str, i: int, word: str, indented: bool, spans: Spans) -> int:
@@ -282,7 +303,6 @@ def scan_yaml(text: str) -> Spans:
     return spans
 
 
-# shortcut: a quoted YAML scalar ends at its line's end, fine for config files. Track quotes across lines if one spans lines.
 def scan_yaml_line(content: str, offset: int, spans: Spans) -> int:
     j = 0
     while j < len(content):
@@ -319,16 +339,12 @@ def scan_py(text: str) -> Spans:
     except SyntaxError:
         return spans
     for node in ast.walk(tree):
-        if isinstance(
-            node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        if (
+            isinstance(node, ast.Expr)
+            and isinstance(node.value, ast.Constant)
+            and isinstance(node.value.value, str)
         ):
-            first = node.body[0] if node.body else None
-            if (
-                isinstance(first, ast.Expr)
-                and isinstance(first.value, ast.Constant)
-                and isinstance(first.value.value, str)
-            ):
-                spans.docstring_lines.append((first.lineno, first.end_lineno))
+            spans.docstring_lines.append((node.lineno, node.end_lineno))
     return spans
 
 
@@ -419,7 +435,8 @@ PY = Syntax(
     suppressions(
         r"\bnoqa\b",
         r"\btype:\s*ignore\b",
-        r"\bpyright:\s*(ignore|basic|strict)\b",
+        r"\bpyright:\s*(ignore|basic)\b",
+        r"\bpyright:.*\breport\w+\s*=\s*(false|none)\b",
         r"\bpylint:\s*disable\b",
         r"\bmypy:\s*ignore",
         r"\bnosec\b",
@@ -440,6 +457,7 @@ CORE_SYNTAXES = {
     ".gitattributes": IGNORE,
     ".editorconfig": EDITORCONFIG,
     "*.py": PY,
+    "*.pyi": PY,
 }
 SHEBANGS = {
     re.compile(r"^#!\S*\b(env\s+(-\S+\s+)*)?(ba|da|z)?sh\b"): SHELL,
@@ -503,7 +521,8 @@ def skipped(path: str) -> bool:
     return any(matches(path, p) or matches(stripped, p) for p in patterns)
 
 
-def project_files() -> list[str]:
+@functools.cache
+def listed_files() -> tuple[str, ...]:
     try:
         listed = subprocess.run(
             ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
@@ -514,11 +533,11 @@ def project_files() -> list[str]:
     except (FileNotFoundError, subprocess.CalledProcessError):
         sys.exit("checks: this isn't a git repository. Run `git init`, then rerun.")
     paths = sorted({p for p in listed.split("\0") if p})
-    return [
-        p
-        for p in paths
-        if Path(p).is_file() and not Path(p).is_symlink() and not skipped(p)
-    ]
+    return tuple(p for p in paths if Path(p).is_file() and not Path(p).is_symlink())
+
+
+def project_files() -> list[str]:
+    return [p for p in listed_files() if not skipped(p)]
 
 
 def syntaxes_by_name() -> dict[str, Syntax]:
@@ -598,6 +617,10 @@ def line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
-def within(path: str, folder: str) -> bool:
-    folder = folder.strip("/")
-    return path == folder or path.startswith(folder + "/")
+def in_folder(path: str, folder: str) -> bool:
+    path, folder = posixpath.normpath(path), posixpath.normpath(folder)
+    return (
+        path == folder
+        or path.startswith(folder + "/")
+        or posixpath.splitext(path)[0] == folder
+    )

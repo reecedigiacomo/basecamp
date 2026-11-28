@@ -68,10 +68,10 @@ Every project has a `checks/` folder for its own lint rules. Each file directly 
 |---|---|
 | `comments` | Two or more comment lines in a row (a doc comment or docstring counts), or any block comment, like `/* */` or `{# #}`. A single comment line only warns. A shebang isn't a comment, and neither is a `#` in a string or heredoc. |
 | `suppressions` | An inline lint suppression, like `# noqa`, `#[allow(...)]` or `# gdlint: ignore`. Turn the rule off in the linter's config file instead. |
-| `markdown` | A markdown file missing from `[markdown] allowed`. A new project's list holds the markdown files it's generated with. |
+| `markdown` | A `.md` or `.markdown` file missing from `[markdown] allowed`. A new project's list holds the markdown files it's generated with. |
 | `import-bans` | An import that a ban in `[imports] bans` forbids. `{ from = "src/ui", to = "src/storage", message = "UI code reaches storage through src/api." }` says files in `src/ui` may not import from `src/storage`. The list starts empty. |
 
-The checks read the files git lists (tracked, or untracked and not ignored), minus `[skip] paths` and the files a language's tools write, such as lockfiles. `[types]` gives more paths a file type, like `shell = ["scripts/*"]`. They run on Python through uv in every language.
+The checks read the files git lists (tracked, or untracked and not ignored), minus `[skip] paths`, the files a language's tools write, such as lockfiles, and vendored code, such as a Godot project's `addons/`. A file whose type the checks don't know from its name or shebang isn't comment- or suppression-checked: `[types]` gives it one, like `shell = ["scripts/*"]`. They run on Python through uv in every language.
 
 BaseCamp follows them too: its `just lint` runs `comments`, `suppressions` and `markdown` from [`template/checks/`](template/checks/) on its own files, with its own [`checks.toml`](checks.toml). [`skills/third-party/`](skills/third-party/) is skipped.
 

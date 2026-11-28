@@ -11,7 +11,7 @@ def main():
     allowed = set(source.config().get("markdown", {}).get("allowed", []))
     errors = 0
     for path in source.project_files():
-        if not source.without_jinja_suffix(path).lower().endswith(".md"):
+        if not source.without_jinja_suffix(path).lower().endswith((".md", ".markdown")):
             continue
         if path not in allowed:
             print(

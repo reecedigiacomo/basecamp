@@ -54,6 +54,13 @@ expect_failure "godot: a gdlint ignore comment" "src/sample.gd:1: error: inline 
 printf '@warning_ignore("unused_parameter")\nstatic func answer(unused: int) -> int:\n\treturn 42\n' >"$sample"
 expect_failure "godot: a warning_ignore annotation" "src/sample.gd:1: error: inline lint suppression" in_godot just lint
 rm "$sample"
+printf 'shader_type canvas_item;\n// one\n// two\n' >"$project/src/glow.gdshader"
+expect_failure "godot: two comment lines in a .gdshader file" "src/glow.gdshader:2: error: 2 comment lines" in_godot just lint
+rm "$project/src/glow.gdshader"
+mkdir -p "$project/addons/dialogue"
+printf '# one\n# two\n@warning_ignore("integer_division")\nstatic func half() -> int:\n\treturn 3 / 2\n' >"$project/addons/dialogue/plugin.gd"
+expect_silent "godot: a committed addon's comments and suppressions" addons/dialogue in_godot just lint
+rm -r "$project/addons/dialogue"
 
 mkdir "$project/src/ui" "$project/src/storage"
 printf 'class_name Storage\n\n\nstatic func load_value() -> int:\n\treturn 1\n' >"$project/src/storage/storage.gd"
@@ -63,5 +70,7 @@ expect_pass "godot: imports with the ban list empty" "" in_godot just lint
 with_ban src/ui src/storage "UI code goes through the api."
 expect_failure "godot: a class_name use a ban forbids" "src/ui/view.gd:2: error: imports src/storage/storage.gd" in_godot just lint
 expect_failure "godot: a preload a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
+printf 'const Store = preload("../storage/storage.gd")\n' >"$project/src/ui/preloader.gd"
+expect_failure "godot: a relative preload a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
 cp "$work/checks.toml" "$project/checks.toml"
 rm -r "$project/src/ui" "$project/src/storage"

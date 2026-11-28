@@ -98,7 +98,6 @@ def resolve(segments: list[str], current: list[str], crate: str) -> str | None:
     return None
 
 
-# shortcut: paths are found by regex, so macros and #[path] modules are missed. Use a Rust parser if bans need them.
 def rust_imports(path: str, text: str, files: list[str]):
     current = module_of(path)
     crate = crate_name()

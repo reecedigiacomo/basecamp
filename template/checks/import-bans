@@ -1,4 +1,5 @@
 #!/usr/bin/env -S uv run --script --quiet -p >=3.11
+import posixpath
 import sys
 from pathlib import Path
 
@@ -26,6 +27,26 @@ def bans():
     return listed
 
 
+def empty_folders(listed):
+    files = source.listed_files()
+    config_text = Path(source.CONFIG_FILE).read_text()
+    errors = 0
+    for ban in listed:
+        for side in ("from", "to"):
+            folder = ban[side]
+            if any(source.in_folder(file, folder) for file in files):
+                continue
+            position = config_text.find(f'"{folder}"')
+            line = f":{source.line_of(config_text, position)}" if position != -1 else ""
+            print(
+                f"{source.CONFIG_FILE}{line}: error: a ban's {side} folder, {folder}, "
+                "holds no files, so the ban never fires. Fix the path (it's "
+                "case-sensitive) or remove the ban."
+            )
+            errors += 1
+    return errors
+
+
 def importer_for(path):
     for language in source.languages():
         for pattern, find_imports in getattr(language, "IMPORTS", {}).items():
@@ -38,17 +59,18 @@ def main():
     listed = bans()
     if not listed:
         return 0
+    errors = empty_folders(listed)
     files = source.project_files()
-    errors = 0
     for path in files:
-        bans_here = [b for b in listed if source.within(path, b["from"])]
+        bans_here = [b for b in listed if source.in_folder(path, b["from"])]
         find_imports = importer_for(path) if bans_here else None
         if find_imports is None:
             continue
         text = source.read(path)
-        for line, target in sorted(set(find_imports(path, text, files))):
+        found = find_imports(path, text, files)
+        for line, target in sorted({(n, posixpath.normpath(t)) for n, t in found}):
             for ban in bans_here:
-                if source.within(target, ban["to"]) and not source.within(
+                if source.in_folder(target, ban["to"]) and not source.in_folder(
                     path, ban["to"]
                 ):
                     print(

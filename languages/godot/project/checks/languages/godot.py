@@ -22,12 +22,25 @@ GDSCRIPT = source.Syntax(
         code=(r"@warning_ignore\w*\s*\(",),
     ),
 )
+GDSHADER = source.Syntax(
+    "gdshader",
+    source.lexer(
+        source.Rules(
+            line_markers=("//",),
+            blocks=(("/*", "*/"),),
+            strings=(('"', '"', True),),
+        )
+    ),
+)
 SYNTAXES = {
     "*.gd": GDSCRIPT,
+    "*.gdshader": GDSHADER,
+    "*.gdshaderinc": GDSHADER,
     ".gdformatrc": source.YAML,
     ".gdlintrc": source.YAML,
 }
 SKIP = [
+    "addons/",
     "project.godot",
     "*.tscn",
     "*.tres",
@@ -48,7 +61,6 @@ def resource_path(path: str, reference: str) -> str:
     return (PurePosixPath(path).parent / reference).as_posix()
 
 
-# shortcut: any identifier spelled like a class_name counts as a use of it. Resolve scopes if a local name collides.
 @functools.cache
 def class_names(files: tuple[str, ...]) -> dict[str, str]:
     names = {}
