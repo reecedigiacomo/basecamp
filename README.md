@@ -24,7 +24,7 @@ A piece of work goes through the loop like this:
                              → a Human Brief on the PR: what only the human can decide
 ```
 
-Review is done by three independent, read-only reviewers (Scope & Claims, Correctness & Safety, Fit & Impact), or by the adjudicator alone for a brief sized `small`. The adjudicator checks and rules on every finding except a nit, then fixes what it accepts itself, so review posts no comments: the human sees only good code, plus a Human Decision when judgment is needed or the Human Brief when it's done. Hard-to-undo decisions always come back to the human. A part of the code the adjudicator keeps fixing gets a proposed check, and the checks the human approves are collected in a `Proposed checks` issue.
+Review is done by three independent, read-only reviewers (Scope & Claims, Correctness & Safety, Fit & Impact), or by the adjudicator alone for a brief sized `small`. The adjudicator checks and rules on every finding except a nit, then fixes what it accepts itself, so review leaves no review comments: the human sees only good code, plus a Human Decision when judgment is needed or the Human Brief when it's done. Hard-to-undo decisions always come back to the human. A part of the code the adjudicator keeps fixing gets a proposed check, and the checks the human approves are collected in a `Proposed checks` issue.
 
 Full details: [docs/implementation-loop.md](docs/implementation-loop.md).
 
