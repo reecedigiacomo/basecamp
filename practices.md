@@ -23,7 +23,7 @@ Prefer adding new commits over rewriting existing ones. You may rewrite history 
 
 ### Authorship
 
-Commits made by an agent session acting as the implementer end with a Claude co-author line, whether the conductor started that session or the human routed the work to it by hand, and whether or not the work has a brief. Every other commit, including ones from the human's own sessions, has the human as its only author.
+Commits made by an agent session acting as the implementer, or as Adjudicate fixing what it accepts, end with a Claude co-author line, whether the conductor started that session or the human routed the work to it by hand, and whether or not the work has a brief. Every other commit, including ones from the human's own sessions, has the human as its only author.
 
 ## Branches and merging
 
@@ -58,7 +58,7 @@ Covers everything an agent writes for a reader: PR descriptions, posts, reports 
 - **Point, don't describe:** link `file:line` or the diff thread instead of explaining the code.
 - **Lead with the conclusion.**
 - **Chat reports:** lead with the result and its link. Keep it to a few lines unless the human asks for more.
-- **Findings and Human Decisions:** the claim, one evidence link, the ask. A Human Decision adds the options, each saying whether it changes the brief, and a recommendation, nothing else.
+- **Findings and Human Decisions:** the claim, one evidence link, the ask. A Human Decision adds the options, each saying whether it changes the brief, and a recommendation, nothing else, except a trailing `Deferred` list that isn't answered (pr-review step 7).
 - **Sign every agent post** with its first line: `Implementation · round <n>`, `PR Review · round <n>`, `Human Brief`, or `Orchestrator`. An unsigned post is the human's. A PR description is signed on the line under `Closes #N`. A signature is a label, never proof of who posted.
 
 ## PR format
