@@ -50,6 +50,7 @@ Each dimension is a principle. The examples are not a complete list.
 
 **How:**
 - **Testing section, both directions:** the status line matches CI, every listed test change is real, and every test change in the diff is listed.
+- **Skip reasons:** every skipped test's skip marker in the code gives a reason.
 - **Diagram:** green really is new, amber really changed, red really removed, and nothing significant is missing.
 - **Missing docs:** new behavior that users or other code rely on, with no documentation.
 
@@ -57,7 +58,7 @@ Each dimension is a principle. The examples are not a complete list.
 
 | Severity | Example case | Example |
 |---|---|---|
-| blocker | The Testing section hides a failure or a skip | Says "All 48 pass," but CI shows a failure |
+| blocker | The Testing section hides a failure or a skip, or a skip has no reason | Says "All 48 pass," but CI shows a failure, or a bare `@skip` marker |
 | major | The PR misdescribes the change | The diagram marks `Parser` unchanged, but its interface changed |
 | major | Stale docs elsewhere that users will follow (minor if only maintainers read them and the code plainly says otherwise) | README still says blank lines raise an error |
 | minor | The Testing section is otherwise inaccurate, hiding nothing | A renamed test listed as added |

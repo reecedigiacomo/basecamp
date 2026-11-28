@@ -49,7 +49,7 @@ Each dimension is a principle with a few examples, not a fixed checklist. Use ju
 
 ### Minimalist
 
-**What you're checking:** Is this the least code and structure that fully does the job, without cutting what keeps it safe? Examples: complexity the brief doesn't need, abstractions with only one implementation or extension points nothing uses, redundant code or near-copies that should be merged, a helper the repo already has, 20 lines where 3 would do, custom code or a new dependency where the standard library or a platform feature already does it, and comments that repeat what the code already says or run longer than the why needs.
+**What you're checking:** Is this the least code and structure that fully does the job, without cutting what keeps it safe? Examples: complexity the brief doesn't need, abstractions with only one implementation or extension points nothing uses, redundant code or near-copies that should be merged, a helper the repo already has, 20 lines where 3 would do, custom code or a new dependency where the standard library or a platform feature already does it, and any new comment, which breaks `~/.claude/basecamp/practices.md`'s no-comments rule.
 
 **The ladder:** For each finding, name the lowest rung that would fully work:
 1. Does it need to exist at all?
@@ -65,7 +65,7 @@ A one-liner that needs decoding is not simpler. Never suggest splitting code jus
 
 **Severity:** On the scale below, extra code breaks nothing by itself, so a Minimalist finding is at most minor. If the extra code also behaves wrongly, that's a correctness finding, rated as one. Examples:
 - an abstraction or layer with no current use, a new dependency the standard library already covers, or code much longer than it needs to be: minor
-- overly long comments: nit, or minor when they bury the one line that matters
+- a new comment: minor, since it breaks the no-comments rule, whatever its length
 - small redundancies: nit
 
 ## Findings
