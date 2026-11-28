@@ -53,9 +53,25 @@ RESOURCE = re.compile(
     r"""\b(?:preload|load)\s*\(\s*["']([^"']+)["']|\bextends\s+["']([^"']+)["']"""
 )
 CLASS_NAME = re.compile(r"^class_name\s+(\w+)", re.MULTILINE)
+UID_HEADER = re.compile(r'^(?:\[gd_\w+\b[^\]\n]*?\s)?uid="(uid://\w+)"', re.MULTILINE)
 
 
-def resource_path(path: str, reference: str) -> str:
+@functools.cache
+def uid_paths(files: tuple[str, ...]) -> dict[str, str]:
+    paths = {}
+    for file in files:
+        if file.endswith(".uid"):
+            paths[(source.read(file) or "").strip()] = file.removesuffix(".uid")
+        elif file.endswith((".tscn", ".tres", ".import")):
+            match = UID_HEADER.search(source.read(file) or "")
+            if match:
+                paths[match.group(1)] = file.removesuffix(".import")
+    return paths
+
+
+def resource_path(path: str, reference: str, files: tuple[str, ...]) -> str | None:
+    if reference.startswith("uid://"):
+        return uid_paths(files).get(reference)
     if reference.startswith("res://"):
         return reference.removeprefix("res://")
     return (PurePosixPath(path).parent / reference).as_posix()
@@ -75,10 +91,9 @@ def gdscript_imports(path: str, text: str, files: list[str]):
     scanned = source.scan(text, GDSCRIPT)
     found = []
     for match in RESOURCE.finditer(scanned.code()):
-        reference = match.group(1) or match.group(2)
-        found.append(
-            (source.line_of(text, match.start()), resource_path(path, reference))
-        )
+        target = resource_path(path, match.group(1) or match.group(2), tuple(files))
+        if target:
+            found.append((source.line_of(text, match.start()), target))
     bare = scanned.bare()
     for name, file in class_names(tuple(files)).items():
         if file != path:

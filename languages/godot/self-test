@@ -80,6 +80,12 @@ expect_failure "godot: a class_name use a ban forbids" "src/ui/view.gd:2: error:
 expect_failure "godot: a preload a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
 printf 'const Store = preload("../storage/storage.gd")\n' >"$project/src/ui/preloader.gd"
 expect_failure "godot: a relative preload a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
+printf 'uid://b8x2k1qv3mn0a\n' >"$project/src/storage/storage.gd.uid"
+printf '[gd_scene format=3 uid="uid://c4level0scene"]\n' >"$project/src/storage/level.tscn"
+printf 'const Store = preload("uid://b8x2k1qv3mn0a")\nconst Level = preload("uid://c4level0scene")\n' >"$project/src/ui/preloader.gd"
+expect_failure "godot: a uid preload of a script a ban forbids" "src/ui/preloader.gd:1: error: imports src/storage/storage.gd" in_godot just lint
+expect_failure "godot: a uid preload of a scene a ban forbids" "src/ui/preloader.gd:2: error: imports src/storage/level.tscn" in_godot just lint
+rm "$project/src/storage/storage.gd.uid" "$project/src/storage/level.tscn" "$project/src/ui/preloader.gd"
 mkdir -p "$project/addons/dialogue"
 printf 'class_name DialogueManager\n\n\nstatic func say() -> int:\n\treturn 1\n' >"$project/addons/dialogue/manager.gd"
 printf 'static func talk() -> int:\n\treturn DialogueManager.say()\n' >"$project/src/ui/talker.gd"
