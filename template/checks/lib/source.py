@@ -11,7 +11,7 @@ from pathlib import Path
 from pygments.lexer import DelegatingLexer
 from pygments.lexers import get_lexer_by_name, get_lexer_for_filename
 from pygments.lexers.templates import DjangoLexer
-from pygments.token import Comment, String
+from pygments.token import Comment, Punctuation, String
 from pygments.util import ClassNotFound
 
 CONFIG_FILE = "checks.toml"
@@ -37,6 +37,8 @@ SUPPRESSIONS = {
         r"\bnosec\b",
     ],
 }
+
+DOCSTRING_OWNERS = {"def", "class", "func"}
 
 
 @cache
@@ -171,11 +173,29 @@ def is_shebang(lines: list[str], line: int, value: str) -> bool:
     return recipe_header[:1] not in ("", " ", "\t") and current[:1] in (" ", "\t")
 
 
+def misread_docstrings(found: list) -> set[int]:
+    misread, header, statement, depth = set(), [], [], 0
+    for _, start, kind, value in found:
+        if kind in String.Doc and value.startswith(('"""', "'''")):
+            opens_body = header[-1:] == [":"] and DOCSTRING_OWNERS & set(header[:2])
+            if statement or (header and not opens_body):
+                misread.add(start)
+        if kind in Comment or kind in String.Affix or not value.strip():
+            if "\n" in value and not depth and statement:
+                header, statement = statement, []
+            continue
+        if kind in Punctuation:
+            depth += (value in ("(", "[", "{")) - (value in (")", "]", "}"))
+        statement.append(value)
+    return misread
+
+
 def comments(path: str) -> list[tuple[int, int, bool]]:
     _, text, found = tokens(path)
     lines, merged, end = (text or "").split("\n"), [], -1
+    misread = misread_docstrings(found)
     for line, start, kind, value in found:
-        if not is_comment(kind) or is_shebang(lines, line, value):
+        if start in misread or not is_comment(kind) or is_shebang(lines, line, value):
             continue
         last = line + value.rstrip("\n").count("\n")
         if merged and start == end:

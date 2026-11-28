@@ -22,6 +22,8 @@ printf 'def answer():\n    return 42  # why 42\n' >"$sample"
 expect_pass "python: one comment line" "src/sample_parser/sample.py:2: warning" in_project just lint
 printf 'def answer():\n    """The answer.\n\n    Always 42."""\n    return 42\n' >"$sample"
 expect_failure "python: a multi-line docstring" "src/sample_parser/sample.py:2: error: 3 comment lines" in_project just lint
+printf 'def run(cursor):\n    cursor.execute(\n        """\n        SELECT 1\n        """\n    )\n' >"$sample"
+expect_silent "python: a triple-quoted string that isn't a docstring" sample.py in_project just lint
 printf 'import os  # noqa: F401\n' >"$sample"
 expect_failure "python: a noqa comment" "src/sample_parser/sample.py:1: error: inline lint suppression" in_project just lint
 rm "$sample"
