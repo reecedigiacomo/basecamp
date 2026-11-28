@@ -64,7 +64,7 @@ Each language is a plug-in: one folder under [`languages/`](languages/) holding 
 | `name-check.jinja` | Optional. Refuses project names the language can't use, with a message saying why. |
 | `editorconfig` | Optional. Sections added to the core `.editorconfig`. |
 | `self-test` | Optional. More checks, sourced by [`tests/self-test`](tests/self-test) after the project passes `just check`. |
-| `project/checks/languages/<language>.py` | Optional. The language's part of the [checks](#checks): its comment syntax and inline suppressions, the files its tools write, and how its imports resolve for import bans. |
+| `project/checks/languages/<language>.py` | Optional. The language's part of the [checks](#checks): any comment syntax and inline suppressions the core doesn't already scan, the files its tools write, and how its imports resolve for import bans. |
 
 To add a language, copy an existing folder (`cp -R` keeps the symlink), edit its files, and add its name to `language`'s `choices` in [`copier.yml`](copier.yml). Nothing else changes, docs included. `just check` then generates it and checks it alongside the others.
 
