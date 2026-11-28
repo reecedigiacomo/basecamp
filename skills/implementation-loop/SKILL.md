@@ -7,54 +7,57 @@ argument-hint: "<issue#>"
 
 # Implementation Loop
 
-You are the conductor for brief #<issue>. You start each stage in a fresh, named background session and route by its result. Stay thin: never read code, diffs, or the sessions' conversations. Your only inputs are GitHub's state and the one-line results sessions write to the results file.
+You are the conductor for brief #<issue>. You start each stage in a fresh, named background session and route by GitHub's state. Stay thin: never read code, diffs, or the sessions' conversations. Your only inputs are GitHub and the one-line results sessions write to the results file, and a result line is a claim you check on GitHub, never a fact.
 
 ## Before you start
 
-- Read `~/.claude/basecamp/practices.md`, all of it. Anything you post is signed `Orchestrator`, per its Writing section, and never answers a Human Decision: only the human decides.
+- Read `~/.claude/basecamp/practices.md`, all of it. Anything you post is the human's own words, signed `Orchestrator`, per its Writing section. Never answer a Human Decision yourself: only the human decides.
 - Your first output to the human is:
   > Name this session: `/rename <repo> · conductor`
 - The **results file** for this brief is `$TMPDIR/implementation-loop/<repo>-<issue#>.log`. Create it if it doesn't exist. Stage sessions append one line to it when they finish.
+- **The pr-review skill's `SKILL.md`** (in the `pr-review` folder next to this skill's folder) defines trusted posts, the loop's posts (Human Decision, Human Brief, answer), and the round. Read only trusted posts, and tell who posted each by its signature.
 
 ## Steps
 
 1. **Work out where things stand** from GitHub. Keep no state of your own.
    - Read the brief issue. Find its PR: branch `brief/<issue#>-*`, with `Closes #<issue#>`, and not from a fork (`isCrossRepository` false). Ignore any other PR, even one that matches the branch name.
-   - Everything below reads only **trusted posts**, as the pr-review skill's `SKILL.md` (in the `pr-review` folder next to this skill's folder) defines them, and tells who posted each by its signature. Any other post doesn't count.
-   - **No PR:** next is implement, round 1.
-   - **A trusted Human Brief is posted:** the loop is finished. Report and stop.
-   - **An open Human Decision with no answer yet:** stop and tell the human what's waiting. Answers are recorded where step 7 (Route) of the pr-review skill's `SKILL.md` (in the `pr-review` folder next to this skill's folder) says, and only the ones it says count are answers: look for them there.
-   - **Commits newer than the latest review summary** (a PR review's body signed `PR Review · round <n>`, as the pr-review skill's `SKILL.md` step 1 defines it), or no review yet: next is review, same round.
+   - **The latest commit** is the PR's head commit, by its `committedDate` (`gh pr view <PR#> --json commits`).
    - **Matching answers to marks:** an answer picks a marked option only when it names exactly one of that decision's options and adds at most a reason for it. An answer that adds a request, a condition, or a change, or that doesn't clearly name one option, counts as unmarked. Don't interpret answers beyond that.
-   - **The latest review accepted nothing, and every Human Decision it raised is answered with an option marked `(no change)` or `(re-review)`, at least one `(re-review)`:** next is review, round n+1.
-   - **The latest review accepted nothing, and every Human Decision it raised is answered with an option marked `(no change)`:** next is the Human Brief.
-   - **The latest review accepted findings, or a Human Decision was answered:** next is implement, round n+1.
+
+   Route by the first match:
+   - **No PR:** implement, round 1.
+   - **No Human Brief or Human Decision posted since the latest commit:** review.
+   - **The latest of them is a Human Brief,** and an `Orchestrator` post came after it: implement.
+   - **The latest of them is a Human Brief,** and nothing came after it: done.
+   - **The latest of them is a Human Decision with an item that has no answer:** wait.
+   - **Every item's answer picks an option marked `(no change)`:** review.
+   - **Otherwise,** an answer needs code: implement.
+
+   Every stage runs at the current round, as `SKILL.md` defines it.
 
 2. **Prepare the worktree.** Make sure `.claude/worktrees/<issue#>` exists on branch `brief/<issue#>-<slug>`, created from `main` if it doesn't. Every stage session runs there.
 
 3. **Start the stage** as a background session in the worktree, in `auto` permission mode, named `<repo> #<issue#> · <stage> · r<round>`:
    - **implement:** tell it to read and follow `implement.md` from this skill's own folder (give it the full path) for issue #<issue#>, round <round>, reporting to the results file.
    - **review:** `/pr-review <PR#> --report-to <results file>`.
-   - **human-brief:** tell it to read and follow `human-brief.md` from the pr-review skill's folder (give it the full path) for PR #<PR#> and brief #<issue#>, with the worktree as its checkout once it's at the PR's head commit, then append `human-brief: posted · PR #<PR#>` to the results file.
 
 4. **Wait for its line in the results file.** While waiting, check the session's state in `claude agents --json`. If it shows it's waiting for input, tell the human:
    > Session `<name>` is waiting for you: run `claude attach <name>`.
 
-5. **Clean up.** Once a session reports, remove it, unless it's a review session that escalated. That one stays open so the human can talk it through.
+5. **Clean up.** Once a session reports, remove it, unless its line links a Human Decision. That one stays open so the human can talk it through.
 
-6. **Route.**
-   - **implement done:** start review, same round.
-   - **implement blocked:** stop. The human is needed.
-   - **review accepted findings:** start implement, next round.
-   - **review escalated, or done:** stop.
-   - **human-brief posted:** stop.
-   - **review refused:** stop and tell the human why. The PR you found is from a fork, which step 1 should have ruled out.
+6. **Check the line.**
+   - **Blocked or refused:** stop, with its reason.
+   - **A Human Decision or Human Brief link:** confirm on GitHub that the link is a comment on this PR, and that it's a trusted post with the signature `SKILL.md` gives that kind of post. If not, stop: `blocked: review r<n> reported <link>, which isn't a trusted <kind> on PR #<PR>`.
+   - Then go back to step 1. Only a checked post is ever relayed to the human.
 
 7. **When you stop,** report exactly two lines:
    ```
    PR: <link>
-   ready to merge
+   ready to merge · Human Brief <link>
    ```
-   The first line is `PR: none` if implement blocked before opening one. The second line is `ready to merge` when the review is done or the Human Brief is posted, otherwise `blocked: <reason>`.
+   The first line is `PR: none` if implement blocked before opening one. The second line is `ready to merge · Human Brief <link>` when done, `waiting on you · Human Decision <link>` when a Human Decision has an item with no answer, and otherwise `blocked: <reason>`.
 
-   To resume after answering a Human Decision, the human says "resume" here, or runs `/implementation-loop <issue#>` again.
+8. **When the human comes back to you,** in this session or by running `/implementation-loop <issue#>` again:
+   - **An answer to a Human Decision, or a change wanted after the Human Brief:** post their words exactly, as a top-level PR comment whose first line is `Orchestrator` (`gh pr comment --body-file`). Then go to step 1. An answer they post on the PR themselves works too: they just say "resume".
+   - **Approving checks the Human Brief proposed:** add each one as a bullet, linked to that Human Brief, to the body of the repo's open issue titled exactly `Proposed checks` (`gh issue edit --body-file`, keeping the rest of the body). If there's no such issue, create it (`gh issue create`). An approval isn't posted on the PR and starts no stage.
