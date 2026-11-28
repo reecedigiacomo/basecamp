@@ -56,6 +56,10 @@ CLASS_NAME = re.compile(r"^class_name\s+(\w+)", re.MULTILINE)
 UID_HEADER = re.compile(r'^(?:\[gd_\w+\b[^\]\n]*?\s)?uid="(uid://\w+)"', re.MULTILINE)
 EXT_RESOURCE = re.compile(r"^\[ext_resource\b([^\]\n]*)\]", re.MULTILINE)
 ATTRIBUTE = re.compile(r'(\w+)="([^"]*)"')
+AUTOLOAD_SECTION = re.compile(
+    r"^\[autoload\]\s*$(.*?)(?=^\[|\Z)", re.MULTILINE | re.DOTALL
+)
+AUTOLOAD = re.compile(r'^(\w+)="\*?([^"]+)"', re.MULTILINE)
 
 
 @functools.cache
@@ -80,12 +84,18 @@ def resource_path(path: str, reference: str, files: tuple[str, ...]) -> str | No
 
 
 @functools.cache
-def class_names(files: tuple[str, ...]) -> dict[str, str]:
+def global_names(files: tuple[str, ...]) -> dict[str, str]:
     names = {}
     for file in files:
         if file.endswith(".gd"):
             for match in CLASS_NAME.finditer(source.read(file) or ""):
                 names[match.group(1)] = file
+        elif file == "project.godot":
+            for section in AUTOLOAD_SECTION.finditer(source.read(file) or ""):
+                for match in AUTOLOAD.finditer(section.group(1)):
+                    target = resource_path(file, match.group(2), files)
+                    if target:
+                        names[match.group(1)] = target
     return names
 
 
@@ -97,7 +107,7 @@ def gdscript_imports(path: str, text: str, files: tuple[str, ...]):
         if target:
             found.append((source.line_of(text, match.start()), target))
     bare = scanned.bare()
-    for name, file in class_names(files).items():
+    for name, file in global_names(files).items():
         if file != path:
             for match in re.finditer(rf"\b{name}\b", bare):
                 found.append((source.line_of(text, match.start()), file))

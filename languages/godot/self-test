@@ -100,6 +100,13 @@ printf '[gd_scene format=3]\n\n[ext_resource type="Script" path="res://src/stora
 printf '[gd_resource type="Theme" format=3]\n\n[ext_resource type="Script" uid="uid://b8x2k1qv3mn0a" id="1_s"]\n' >"$project/src/ui/theme.tres"
 expect_failure "godot: a scene's ext_resource a ban forbids" "src/ui/view.tscn:3: error: imports src/storage/storage.gd" in_godot just lint
 expect_failure "godot: a resource's uid ext_resource a ban forbids" "src/ui/theme.tres:3: error: imports src/storage/storage.gd" in_godot just lint
+cp "$project/project.godot" "$work/project.godot"
+printf '\n[autoload]\n\nSaver="*res://src/storage/saver.gd"\n' >>"$project/project.godot"
+printf 'static func save() -> int:\n\treturn 1\n' >"$project/src/storage/saver.gd"
+printf 'static func store() -> int:\n\treturn Saver.save()\n' >"$project/src/ui/autosaver.gd"
+expect_failure "godot: an autoload use a ban forbids" "src/ui/autosaver.gd:2: error: imports src/storage/saver.gd" in_godot just lint
+cp "$work/project.godot" "$project/project.godot"
+rm "$project/src/storage/saver.gd" "$project/src/ui/autosaver.gd"
 rm "$project/src/ui/view.tscn" "$project/src/ui/theme.tres"
 rm "$project/src/storage/storage.gd.uid" "$project/src/storage/level.tscn" "$project/src/ui/preloader.gd"
 mkdir -p "$project/addons/dialogue"
