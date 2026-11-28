@@ -19,12 +19,12 @@ A piece of work goes through the loop like this:
 ```
 /grill-me <idea>           → agent and human reach shared understanding
 /agent-brief               → the contract for the work, posted as an issue once approved
-/implementation-loop #N    → implement ↔ review rounds, each in a fresh session,
-                             until review finds nothing left to fix
+/implementation-loop #N    → implement, then review in a fresh session, which fixes
+                             what it accepts itself
                              → a Human Brief on the PR: what only the human can decide
 ```
 
-Review is done by three independent reviewers (Scope & Claims, Correctness & Safety, Fit & Impact). A brief sized `small`, or a round that only fixes minor findings, is reviewed by the adjudicator alone. Every finding except a nit is checked and ruled on before anything goes back for fixing, and a minor one that's only in the docs (not in agent instructions) is fixed by the adjudicator in the same round. Repeated findings in one part of the code come back to the human, with a redesign as an option. Hard-to-undo decisions always come back to the human.
+Review is done by three independent, read-only reviewers (Scope & Claims, Correctness & Safety, Fit & Impact), or by the adjudicator alone for a brief sized `small`. The adjudicator checks and rules on every finding except a nit, then fixes what it accepts itself, so review posts no comments: the human sees only good code, plus a Human Decision when judgment is needed or the Human Brief when it's done. Hard-to-undo decisions always come back to the human. A part of the code the adjudicator keeps fixing gets a proposed check, and the checks the human approves are collected in a `Proposed checks` issue.
 
 Full details: [docs/implementation-loop.md](docs/implementation-loop.md).
 
@@ -96,4 +96,5 @@ BaseCamp is [MIT licensed](LICENSE). Files under [`skills/third-party/`](skills/
 
 - **[Matt Pocock's skills](https://github.com/mattpocock/skills):** `/grill-me` and `grilling`, vendored as is.
 - **[Ponytail](https://github.com/dietrichgebert/ponytail) by Dietrich Gebert:** the ideas behind the Fit & Impact reviewer's Minimalist ladder and its never-flag list, and BaseCamp's former shortcut comments.
+- **[Fixing the PR Bottleneck](https://www.youtube.com/watch?v=LlgiOCmFG_w) by Matt Pocock (AI Hero):** review that fixes what it accepts instead of commenting.
 - **[All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g) by Lauren Tan:** the principles behind the checks.
