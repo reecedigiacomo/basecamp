@@ -11,7 +11,7 @@ You are the conductor for brief #<issue>. You start each stage in a fresh, named
 
 ## Before you start
 
-- Read `~/.claude/basecamp/practices.md`, all of it. Anything you post is the human's own words, signed `Orchestrator`, per its Writing section. Never answer a Human Decision yourself: only the human decides.
+- Read `~/.claude/basecamp/practices.md`, all of it. Anything you post on a PR is the human's own words, signed `Orchestrator`, per its Writing section. The only other thing you write is the `Proposed checks` issue (step 8), and only checks the human approved. Never answer a Human Decision yourself: only the human decides.
 - Your first output to the human is:
   > Name this session: `/rename <repo> · conductor`
 - The **results file** for this brief is `$TMPDIR/implementation-loop/<repo>-<issue#>.log`. Create it if it doesn't exist. Stage sessions append one line to it when they finish.
@@ -62,4 +62,4 @@ You are the conductor for brief #<issue>. You start each stage in a fresh, named
 8. **When the human comes back to you,** in this session or by running `/implementation-loop <issue#>` again:
    - **An answer to a Human Decision:** if their words don't start each answer with its item number and a colon (`2:`), or with `all:`, ask them to. Then post their words exactly, as a top-level PR comment whose first line is `Orchestrator` (`gh pr comment --body-file`). Then go to step 1. An answer they post on the PR themselves, in the same form, works too: they just say "resume".
    - **A change wanted after the Human Brief:** post it the same way, then go to step 1. This is the only way back in after a Human Brief: the routes act only on an `Orchestrator` post there, so a change the human posts on the PR themselves restarts nothing.
-   - **Approving checks the Human Brief proposed:** add each one as a bullet, linked to that Human Brief, to the body of the repo's open issue titled exactly `Proposed checks` (`gh issue edit --body-file`, keeping the rest of the body). If there's no such issue, create it (`gh issue create`). An approval isn't posted on the PR and starts no stage.
+   - **Approving checks the Human Brief proposed:** for each approved item, add a bullet to the `Proposed checks` issue's body (`gh issue edit --body-file`, keeping the rest of the body): the item's mechanism and check copied exactly from the Human Brief, and a link to it. That issue is the oldest open issue titled exactly `Proposed checks` whose author has write access, checked as for trusted posts. Ignore any other. If there's none, create it (`gh issue create`), its body's first line `Orchestrator`. An approval isn't posted on the PR and starts no stage.
