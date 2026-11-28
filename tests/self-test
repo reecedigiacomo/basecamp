@@ -159,6 +159,13 @@ for dir in "$repo"/languages/*/; do
   git -C "$project" init -q
   (cd "$project" && just check) || fail "just check in the generated $language project"
   check_the_checks "$language"
+  if [ -f "$dir/vendored" ]; then
+    for folder in $(cat "$dir/vendored"); do
+      grep -q "\"$folder\"" "$project"/checks/languages/*.py ||
+        fail "$language: vendored lists $folder, but no SKIP in checks/languages/ does"
+      grep -q "\`$folder\`" "$project/CLAUDE.md" || fail "$language: CLAUDE.md doesn't say $folder is skipped"
+    done
+  fi
   recipes=$(just --justfile "$project/justfile" --summary)
   [ "$recipes" = "check fmt lint test" ] ||
     fail "the generated $language justfile lists '$recipes', not exactly check, fmt, lint and test"
