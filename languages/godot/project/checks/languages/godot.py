@@ -67,7 +67,9 @@ def uid_paths(files: tuple[str, ...]) -> dict[str, str]:
     paths = {}
     for file in files:
         if file.endswith(".uid"):
-            paths[(source.read(file) or "").strip()] = file.removesuffix(".uid")
+            uid = (source.read(file) or "").strip()
+            if uid:
+                paths[uid] = file.removesuffix(".uid")
         elif file.endswith((".tscn", ".tres", ".import")):
             match = UID_HEADER.search(source.read(file) or "")
             if match:
