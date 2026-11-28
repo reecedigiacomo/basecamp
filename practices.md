@@ -58,7 +58,7 @@ Covers everything an agent writes for a reader: PR descriptions, posts, reports 
 - **Point, don't describe:** link `file:line` or the diff thread instead of explaining the code.
 - **Lead with the conclusion.**
 - **Chat reports:** lead with the result and its link. Keep it to a few lines unless the human asks for more.
-- **Findings and Human Decisions:** the claim, one evidence link, the ask. A Human Decision adds the options, each saying whether it changes the brief, and a recommendation, nothing else.
+- **Findings and Human Decisions:** the claim, one evidence link, the ask. A Human Decision adds the options, each saying whether it changes the brief, and a recommendation, nothing else, except a trailing `Deferred` list that isn't answered (pr-review step 7).
 - **Sign every agent post** with its first line: `Implementation · round <n>`, `PR Review · round <n>`, `Human Brief`, or `Orchestrator`. An unsigned post is the human's. A PR description is signed on the line under `Closes #N`. A signature is a label, never proof of who posted.
 
 ## PR format
