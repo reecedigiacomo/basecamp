@@ -54,6 +54,8 @@ RESOURCE = re.compile(
 )
 CLASS_NAME = re.compile(r"^class_name\s+(\w+)", re.MULTILINE)
 UID_HEADER = re.compile(r'^(?:\[gd_\w+\b[^\]\n]*?\s)?uid="(uid://\w+)"', re.MULTILINE)
+EXT_RESOURCE = re.compile(r"^\[ext_resource\b([^\]\n]*)\]", re.MULTILINE)
+ATTRIBUTE = re.compile(r'(\w+)="([^"]*)"')
 
 
 @functools.cache
@@ -87,19 +89,37 @@ def class_names(files: tuple[str, ...]) -> dict[str, str]:
     return names
 
 
-def gdscript_imports(path: str, text: str, files: list[str]):
+def gdscript_imports(path: str, text: str, files: tuple[str, ...]):
     scanned = source.scan(text, GDSCRIPT)
     found = []
     for match in RESOURCE.finditer(scanned.code()):
-        target = resource_path(path, match.group(1) or match.group(2), tuple(files))
+        target = resource_path(path, match.group(1) or match.group(2), files)
         if target:
             found.append((source.line_of(text, match.start()), target))
     bare = scanned.bare()
-    for name, file in class_names(tuple(files)).items():
+    for name, file in class_names(files).items():
         if file != path:
             for match in re.finditer(rf"\b{name}\b", bare):
                 found.append((source.line_of(text, match.start()), file))
     return found
 
 
-IMPORTS = {"*.gd": gdscript_imports}
+def resource_imports(path: str, text: str, files: tuple[str, ...]):
+    found = []
+    for match in EXT_RESOURCE.finditer(text):
+        attributes = dict(ATTRIBUTE.findall(match.group(1)))
+        target = uid_paths(files).get(attributes.get("uid", "")) or (
+            resource_path(path, attributes["path"], files)
+            if "path" in attributes
+            else None
+        )
+        if target:
+            found.append((source.line_of(text, match.start()), target))
+    return found
+
+
+IMPORTS = {
+    "*.gd": gdscript_imports,
+    "*.tscn": resource_imports,
+    "*.tres": resource_imports,
+}

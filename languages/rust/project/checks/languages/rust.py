@@ -107,7 +107,7 @@ def resolve(segments: list[str], current: list[str], crate: str) -> str | None:
     return None
 
 
-def rust_imports(path: str, text: str, files: list[str]):
+def rust_imports(path: str, text: str, files: tuple[str, ...]):
     current = module_of(path)
     crate = crate_name()
     bare = source.scan(text, RUST).bare()

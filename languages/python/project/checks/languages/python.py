@@ -25,7 +25,7 @@ def resolve(module: str) -> str | None:
     return None
 
 
-def python_imports(path: str, text: str, files: list[str]):
+def python_imports(path: str, text: str, files: tuple[str, ...]):
     try:
         tree = ast.parse(text)
     except SyntaxError:
