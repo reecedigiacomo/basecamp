@@ -11,7 +11,7 @@ You are the implementer for brief #<issue>, round <round>. Write the code the br
 ## Round 1
 
 1. **Build what the brief asks for,** within its Where to stop and Local decisions.
-2. **Check as you go:** formatting and unit tests (`just check`), then run and drive the app (`just verify`). When `just verify` fails because the app misbehaves, fix it. When it isn't set up (it fails saying so, or there's no `verify` recipe), carry on: the Human Brief reports it. Review covers the rest.
+2. **Check as you go:** formatting and unit tests (`just check`), then run and drive the app (`just verify`). When `just verify` fails because the app misbehaves, fix it. When it doesn't pass for any other reason, carry on: review re-runs it, and the Human Brief reports it. Other reasons include: it isn't set up (it fails saying so, or there's no `verify` recipe), a tool is missing, the environment breaks, or it hangs. Review covers the rest.
 3. **Commit** per the commit standard.
 4. **Push** the branch and open a draft PR (`gh pr create --draft`) with a title and description following the PR format, starting with `Closes #<issue#>`.
 
