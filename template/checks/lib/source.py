@@ -513,18 +513,35 @@ def languages() -> list:
     return _languages
 
 
+def checked_folders() -> list[str]:
+    folders = config().get("skip", {}).get("except", [])
+    if not isinstance(folders, list) or not all(isinstance(f, str) for f in folders):
+        sys.exit(
+            f'{CONFIG_FILE}: [skip] except is a list of folders, like ["addons/mine/"].'
+        )
+    return [posixpath.normpath(f.strip()) for f in folders]
+
+
+def in_checked_folder(path: str, folder: str) -> bool:
+    return any(
+        p == folder or p.startswith(folder + "/")
+        for p in (path, without_jinja_suffix(path))
+    )
+
+
 def skipped(path: str) -> bool:
-    settings = config().get("skip", {})
-    patterns = list(settings.get("paths", []))
+    patterns = list(config().get("skip", {}).get("paths", []))
     for language in languages():
         patterns.extend(getattr(language, "SKIP", []))
     stripped = without_jinja_suffix(path)
+    checked = [f for f in checked_folders() if in_checked_folder(path, f)]
 
-    def hit(pattern: str) -> bool:
-        return matches(path, pattern) or matches(stripped, pattern)
+    def lifted(pattern: str) -> bool:
+        return "/" in pattern and any(matches(f + "/", pattern) for f in checked)
 
-    checked_anyway = any(hit(p) for p in settings.get("except", []))
-    return any(hit(p) and not (p.endswith("/") and checked_anyway) for p in patterns)
+    return any(
+        (matches(path, p) or matches(stripped, p)) and not lifted(p) for p in patterns
+    )
 
 
 @functools.cache
@@ -543,7 +560,14 @@ def listed_files() -> tuple[str, ...]:
 
 
 def project_files() -> list[str]:
-    return [p for p in listed_files() if not skipped(p)]
+    files = listed_files()
+    for folder in checked_folders():
+        if not any(in_checked_folder(file, folder) for file in files):
+            sys.exit(
+                f"{CONFIG_FILE}: [skip] except names {folder}, which holds no files. "
+                "Fix the path (it's case-sensitive) or remove it."
+            )
+    return [p for p in files if not skipped(p)]
 
 
 def syntaxes_by_name() -> dict[str, Syntax]:

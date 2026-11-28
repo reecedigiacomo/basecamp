@@ -63,10 +63,21 @@ expect_silent "godot: a committed addon's comments and suppressions" addons/dial
 rm -r "$project/addons/dialogue"
 mkdir -p "$project/addons/mine"
 printf '# one\n# two\nconst ANSWER := 42\n' >"$project/addons/mine/own.gd"
-awk '{ print } /^paths = / { print "except = [\"addons/mine/\"]" }' "$project/checks.toml" >"$work/checks-except.toml"
+mkdir "$project/addons/mine/generated"
+printf '# one\n# two\nconst ANSWER := 42\n' >"$project/addons/mine/generated/made.gd"
 cp "$project/checks.toml" "$work/checks-before-except.toml"
-cp "$work/checks-except.toml" "$project/checks.toml"
+with_skip() { # with_skip <paths entries> <except entries>: sets [skip] in the project's checks.toml.
+  awk -v skip="$1" -v except="$2" '/^paths = / { print "paths = [" skip "]"; print "except = [" except "]"; next } { print }' \
+    "$work/checks-before-except.toml" >"$project/checks.toml"
+}
+with_skip '".copier-answers.yml", "addons/mine/generated/"' '"addons/mine"'
 expect_failure "godot: an addon folder in [skip] except" "addons/mine/own.gd:1: error: 2 comment lines" in_godot just lint
+printf 'const ANSWER := 42\n' >"$project/addons/mine/own.gd"
+expect_silent "godot: a skipped folder inside a [skip] except folder" addons/mine/generated in_godot just lint
+with_skip '".copier-answers.yml", "addons/*"' '"addons/mine/"'
+expect_failure "godot: a [skip] except folder under a glob skip" "addons/mine/generated/made.gd:1: error: 2 comment lines" in_godot just lint
+with_skip '".copier-answers.yml"' '"addon/mine/"'
+expect_failure "godot: a [skip] except folder that holds no files" "[skip] except names addon/mine, which holds no files" in_godot just lint
 cp "$work/checks-before-except.toml" "$project/checks.toml"
 rm -r "$project/addons/mine"
 
