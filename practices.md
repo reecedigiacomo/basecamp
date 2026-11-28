@@ -53,7 +53,6 @@ Every project has the same four commands:
 
 Covers everything an agent writes for a reader: PR descriptions, posts, reports (including to the human in chat), and commit bodies.
 
-- **The code is the source.** Prose says only what the code can't.
 - **The record says what, not why:** PR descriptions and commit bodies say what changed, never why the agent chose it. That why (the reasons, what was dropped, the tradeoff) goes to the human in Human Decisions and the Human Brief. Other agent writing keeps the reasons its own rules ask for.
 - **Deletion test:** cut any sentence the reader could get from the code or diff in seconds.
 - **Point, don't describe:** link `file:line` or the diff thread instead of explaining the code.
