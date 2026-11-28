@@ -12,7 +12,7 @@ The repo (its GitHub owner/name and a local checkout at the PR's head commit), t
 
 ## Proposed checks
 
-Count Adjudicate's fixes by their `Mechanism:` line. For each mechanism with three or more, propose a check that would have caught them. Every check is:
+Count Adjudicate's fixes by their `Mechanism:` line. For each mechanism with three or more, propose a check that would have caught them, unless an earlier trusted Human Brief on this PR already proposed one for that mechanism. Every check is:
 - **categorical:** it rules out the whole kind of problem, not just these instances
 - **deterministic:** a lint rule, test, or script that gives the same answer every run, with no judgment call
 - **never tautological:** it fails on the problem itself, not just on a change to the current code, and can't pass by restating what the code does
