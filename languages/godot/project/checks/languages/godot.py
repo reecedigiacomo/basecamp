@@ -48,6 +48,7 @@ def resource_path(path: str, reference: str) -> str:
     return (PurePosixPath(path).parent / reference).as_posix()
 
 
+# shortcut: any identifier spelled like a class_name counts as a use of it. Resolve scopes if a local name collides.
 @functools.cache
 def class_names(files: tuple[str, ...]) -> dict[str, str]:
     names = {}

@@ -282,6 +282,7 @@ def scan_yaml(text: str) -> Spans:
     return spans
 
 
+# shortcut: a quoted YAML scalar ends at its line's end, fine for config files. Track quotes across lines if one spans lines.
 def scan_yaml_line(content: str, offset: int, spans: Spans) -> int:
     j = 0
     while j < len(content):
